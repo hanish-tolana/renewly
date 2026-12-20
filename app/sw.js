@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
 // Bump VERSION whenever app files change so visitors get the new copy.
-const VERSION = 'renewly-v2.0.5';
+const VERSION = 'renewly-v2.0.6';
 const SHELL = [
   './',
   'index.html',
@@ -21,6 +21,7 @@ const SHELL = [
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'icons/favicon-32.png',
+  'media/explainer-poster.jpg',
 ];
 
 self.addEventListener('install', (event) => {
