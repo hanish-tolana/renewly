@@ -142,7 +142,7 @@
   flex: none;
   width: 22px;
   height: 22px;
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 /* ------------------------------------------------------------------ countdown rings */
@@ -545,12 +545,12 @@
 }
 
 .tile-overdue .tile-icon {
-  color: var(--danger);
+  color: var(--danger-text);
   background: color-mix(in oklab, var(--danger) 15%, transparent);
 }
 
 .tile-soon .tile-icon {
-  color: var(--warn);
+  color: var(--warn-text);
   background: color-mix(in oklab, var(--warn) 15%, transparent);
 }
 
@@ -564,11 +564,11 @@
 }
 
 .tile-overdue.alert .tile-num {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .tile-soon.alert .tile-num {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 /* ------------------------------------------------------------------ timeline */
@@ -672,7 +672,7 @@
 
 .tl-gutter.overdue {
   left: 0;
-  color: var(--danger);
+  color: var(--danger-text);
   background: linear-gradient(90deg, color-mix(in oklab, var(--danger) 16%, transparent), transparent);
 }
 
@@ -1103,7 +1103,7 @@
 }
 
 .btn.act.danger:hover {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1446,7 +1446,7 @@ fieldset.reminders legend {
   border-radius: var(--r-sm);
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--danger);
+  color: var(--danger-text);
   background: color-mix(in oklab, var(--danger) 12%, transparent);
 }
 
