@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Renewly explainer (video scene)</title>
+<!--
+  Scene for the 37-second explainer. Rendered frame by frame by render.mjs (see README.md here).
+  It uses the app's own design system, so the video matches the product.
+  "Today" in this scene is 20 Dec 2026, and every number on screen is what Renewly shows for these sample dates.
+-->
+<link rel="stylesheet" href="../app/glass.css">
+<link rel="stylesheet" href="../app/styles.css">
+<style>
+  html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; }
+  body { background: var(--bg); }
+  .shot { position: absolute; inset: 0; opacity: 0; }
+  .abs { position: absolute; }
+  .z15 { zoom: 1.4; }
+  .z17 { zoom: 1.7; }
+
+  /* captions */
+  .cap {
+    position: absolute; top: 0; left: 0; max-width: 1640px; width: max-content;
+    padding: 20px 46px 24px; border-radius: 36px; font-size: 58px; line-height: 1.17; font-weight: 720;
+    letter-spacing: -0.028em; text-align: center; color: #fff; white-space: pre-line; opacity: 0;
+  }
+  .cap.liquid.tinted { background: linear-gradient(180deg, rgb(8 10 16 / 56%), rgb(8 10 16 / 68%)); }
+
+  /* shot 1: the problem */
+  .booklet {
+    left: 300px; top: 200px; width: 470px; height: 610px; border-radius: 40px;
+    display: grid; place-items: center; align-content: center; gap: 26px; color: #fff;
+    background: linear-gradient(150deg, #818cf8, #4338ca 60%, #312e81);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), inset 0 0 0 1.5px rgb(255 255 255 / 18%), 0 60px 120px -40px rgb(0 0 0 / 80%);
+  }
+  .booklet svg { width: 210px; height: 210px; opacity: 0.92; }
+  .booklet .bk-title { font-size: 46px; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
+  .stamp {
+    left: 470px; top: 640px; padding: 16px 34px; border-radius: 999px; font-size: 40px; font-weight: 760;
+    color: #fff; background: linear-gradient(180deg, #f43f5e, #dc2626);
+    box-shadow: 0 20px 50px -14px rgb(239 68 68 / 80%), inset 0 1px 0 rgb(255 255 255 / 35%);
+  }
+  .ticket {
+    left: 1010px; top: 280px; width: 640px; height: 360px; border-radius: 40px; padding: 44px 52px;
+    display: grid; align-content: space-between;
+  }
+  .ticket .t-top { display: flex; align-items: center; justify-content: space-between; font-size: 26px; font-weight: 700; letter-spacing: 0.14em; color: var(--text-2); }
+  .ticket .t-top svg { width: 54px; height: 54px; color: var(--accent); }
+  .ticket .t-big { font-size: 112px; font-weight: 760; letter-spacing: -0.04em; line-height: 1; }
+  .ticket .t-sub { display: flex; gap: 14px; align-items: center; font-size: 30px; color: var(--text-2); }
+  .ticket .chip { font-size: 26px; min-height: 48px; padding: 0 20px; }
+  .ticket::after { opacity: 0.6; }
+
+  /* shot 2: rings counting down */
+  .todaybar {
+    left: 50%; top: 70px; width: 600px; margin-left: -300px; height: 76px; display: flex; align-items: center;
+    justify-content: center; gap: 16px; font-size: 32px; font-weight: 680; color: var(--text);
+  }
+  .todaybar svg { width: 34px; height: 34px; color: var(--accent); }
+  .todaybar .lbl { color: var(--accent); }
+  .grid2x2 { left: 134px; top: 121px; display: grid; grid-template-columns: 540px 540px; gap: 24px; }
+  .grid2x2 .item, .solo .item { width: 540px; }
+  .item .chip { white-space: nowrap; }
+
+  /* shot 3: timeline */
+  .vt { left: 115px; top: 150px; width: 1690px; height: 640px; border-radius: 48px; }
+  .vt-head { position: absolute; left: 50px; top: 38px; }
+  .vt-head h2 { margin: 0; font-size: 46px; font-weight: 720; letter-spacing: -0.03em; }
+  .vt-head p { margin: 6px 0 0; font-size: 26px; color: var(--text-2); }
+  .vt-nav { position: absolute; right: 44px; top: 46px; display: flex; gap: 10px; }
+  .vt-nav span { display: grid; place-items: center; height: 60px; min-width: 60px; padding: 0 22px; border-radius: 999px; font-size: 24px; font-weight: 650; }
+  .vt-nav svg { width: 26px; height: 26px; }
+  .vt-view {
+    position: absolute; left: 0; right: 0; top: 150px; bottom: 14px; overflow: hidden;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  }
+  .vt-track { position: absolute; left: 0; top: 0; height: 100%; }
+  .vt-band { position: absolute; top: 0; bottom: 0; border-left: 1.5px solid var(--separator); }
+  .vt-band.alt { background: linear-gradient(180deg, transparent, var(--fill-2) 40%, transparent); }
+  .vt-month { position: absolute; top: 80px; padding-left: 12px; font-size: 25px; font-weight: 650; color: var(--text-2); white-space: nowrap; }
+  .vt-month.now { color: var(--text); }
+  .vt-gutter { position: absolute; top: 0; bottom: 0; display: flex; justify-content: center; padding-top: 83px; font-size: 19px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  .vt-gutter.over { color: var(--danger); background: linear-gradient(90deg, color-mix(in oklab, var(--danger) 18%, transparent), transparent); }
+  .vt-gutter.later { border-left: 1.5px solid var(--separator); }
+  .vt-axis { position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--separator); }
+  .vt-dot { position: absolute; width: 13px; height: 13px; margin: -5px 0 0 -6.5px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 4px color-mix(in oklab, var(--tone) 25%, transparent); }
+  .vt-bubble {
+    position: absolute; width: 68px; height: 68px; margin-left: -34px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--tone); background: var(--glass-solid);
+    box-shadow: inset 0 0 0 3.5px var(--tone), inset 0 1px 0 var(--glass-hi), 0 12px 26px -10px rgb(0 0 0 / 60%);
+  }
+  .vt-bubble svg { width: 31px; height: 31px; }
+  .vt-bubble::after { content: ""; position: absolute; top: 100%; left: 50%; width: 3px; margin-left: -1.5px; height: var(--stem, 0px); background: linear-gradient(var(--tone), transparent); opacity: 0.55; }
+  .vt-bubble.near { box-shadow: inset 0 0 0 3.5px var(--tone), 0 0 0 9px color-mix(in oklab, var(--tone) 24%, transparent), 0 14px 30px -10px rgb(0 0 0 / 60%); }
+  .vt-today { position: absolute; top: 122px; width: 0; }
+  .vt-today::before { content: ""; position: absolute; top: 0; bottom: 48px; left: -1.5px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, transparent, var(--accent) 30%); }
+  .vt-today .pill { position: absolute; bottom: 0; left: -66px; width: 132px; height: 42px; display: grid; place-items: center; font-size: 22px; font-weight: 720; color: var(--accent); }
+  .vt-lens { position: absolute; top: 0; bottom: 0; left: 0; width: 0; z-index: 6; }
+  .vt-lens::before { content: ""; position: absolute; top: 66px; bottom: 50px; left: -1px; width: 2px; background: linear-gradient(180deg, var(--text-2), transparent); }
+  .vt-lens .pill {
+    position: absolute; top: 8px; left: -235px; width: 470px; height: 56px; display: flex; align-items: center; justify-content: center;
+    gap: 12px; font-size: 26px; font-weight: 680; white-space: nowrap; color: var(--text);
+  }
+  .vt-lens .pill .dot { width: 12px; height: 12px; color: var(--tone, var(--accent)); }
+
+  /* shot 4: calendar */
+  .solo { left: 84px; top: 136px; }
+  .ics-chip {
+    left: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 30px 0 18px; border-radius: 999px;
+    font-size: 28px; font-weight: 680; white-space: nowrap;
+  }
+  .ics-chip .ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff; background: linear-gradient(140deg, #34d399, #047857); }
+  .ics-chip .ic svg { width: 26px; height: 26px; }
+  .phone {
+    left: 1262px; top: 38px; width: 470px; height: 764px; border-radius: 74px; padding: 14px;
+    background: linear-gradient(160deg, #30343f, #14161c); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 14%), 0 60px 120px -40px rgb(0 0 0 / 85%);
+  }
+  .screen {
+    position: relative; width: 100%; height: 100%; border-radius: 62px; overflow: hidden;
+    background: radial-gradient(120% 70% at 20% 0%, #0f766e, transparent 60%), radial-gradient(90% 60% at 100% 100%, #1d4ed8, transparent 60%), #0b1020;
+  }
+  .island { position: absolute; top: 16px; left: 50%; width: 130px; height: 36px; margin-left: -65px; border-radius: 999px; background: #000; }
+  .lock-date { position: absolute; top: 72px; left: 0; right: 0; text-align: center; font-size: 25px; font-weight: 620; color: rgb(255 255 255 / 85%); }
+  .lock-time { position: absolute; top: 98px; left: 0; right: 0; text-align: center; font-size: 100px; font-weight: 640; letter-spacing: -0.03em; color: rgb(255 255 255 / 94%); line-height: 1.1; }
+  .cal-widget { position: absolute; left: 22px; right: 22px; top: 228px; padding: 16px 20px 14px; border-radius: 30px; color: #fff; }
+  .cal-widget .cw-h { display: flex; justify-content: space-between; font-size: 17px; font-weight: 750; letter-spacing: 0.06em; }
+  .cal-widget .cw-h b { color: #fca5a5; }
+  .cw-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; margin-top: 8px; text-align: center; font-size: 16px; font-weight: 600; color: rgb(255 255 255 / 80%); }
+  .cw-grid .wd { font-size: 14px; color: rgb(255 255 255 / 50%); }
+  .cw-grid .ev { position: relative; color: #04150f; }
+  .cw-grid .ev::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #34d399; z-index: -1; }
+  .cw-ev { margin-top: 8px; display: flex; gap: 10px; align-items: center; font-size: 17px; font-weight: 650; }
+  .cw-ev i { width: 5px; height: 22px; border-radius: 3px; background: #34d399; }
+  .notif {
+    position: absolute; left: 20px; right: 20px; display: grid; grid-template-columns: 52px 1fr; gap: 6px 14px; align-items: center;
+    padding: 16px 18px; border-radius: 28px; color: #fff;
+  }
+  .notif .ni { grid-row: span 2; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #fff; color: #dc2626; }
+  .notif .ni svg { width: 30px; height: 30px; }
+  .notif .nm { display: flex; justify-content: space-between; font-size: 17px; font-weight: 650; color: rgb(255 255 255 / 70%); }
+  .notif .nt { font-size: 21px; font-weight: 680; line-height: 1.25; }
+  .press { box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 60%, transparent), 0 0 30px 4px color-mix(in oklab, var(--accent) 45%, transparent) !important; background: color-mix(in oklab, var(--accent) 30%, transparent) !important; color: #fff !important; }
+
+  /* shot 5: privacy */
+  .priv-ring { left: 50%; top: 120px; margin-left: -190px; }
+  .priv-ring .ring-wrap { --size: 380px; --sw: 8; }
+  .priv-lock { left: 50%; top: 240px; width: 140px; height: 140px; margin-left: -70px; color: var(--text); }
+  .priv-chips { left: 0; right: 0; top: 560px; display: flex; justify-content: center; gap: 22px; }
+  .priv-chips .chip { font-size: 30px; min-height: 64px; padding: 0 30px; gap: 12px; }
+  .priv-chips .chip svg { width: 30px; height: 30px; }
+  .priv-sub { left: 0; right: 0; top: 670px; text-align: center; font-size: 32px; color: var(--text-2); }
+
+  /* shot 6: end card */
+  .end-icon { left: 50%; top: 150px; width: 224px; height: 224px; margin-left: -112px; filter: drop-shadow(0 26px 40px rgb(16 185 129 / 45%)); }
+  .end-name { left: 0; right: 0; top: 380px; text-align: center; font-size: 132px; font-weight: 780; letter-spacing: -0.05em; line-height: 1.05; }
+  .end-promise { left: 0; right: 0; top: 540px; text-align: center; font-size: 50px; font-weight: 620; letter-spacing: -0.025em; color: var(--text-2); }
+  .end-meta { left: 0; right: 0; top: 650px; text-align: center; font-size: 34px; font-weight: 650; color: var(--accent); letter-spacing: 0.01em; }
+  .end-url { left: 50%; top: 740px; width: 860px; margin-left: -430px; height: 96px; display: grid; place-items: center; font-size: 44px; font-weight: 700; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" width="0" height="0">
+  <defs>
+    <linearGradient id="ring-ok" x1="0" y1="0" x2="1" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient>
+    <linearGradient id="ring-warn" x1="0" y1="0" x2="1" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient>
+    <linearGradient id="ring-danger" x1="0" y1="0" x2="1" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient>
+  </defs>
+</svg>
+<div class="aurora" aria-hidden="true"><div class="aurora-layer"><i></i><i></i><i></i></div></div>
+
+<!-- 1: the problem -->
+<section class="shot" id="s1">
+  <div class="abs booklet" id="s1-book">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.3 3.3 5 3.3 8s-1.1 5.7-3.3 8M12 4c-2.2 2.3-3.3 5-3.3 8s1.1 5.7 3.3 8"/></svg>
+    <div class="bk-title">Passport</div>
+  </div>
+  <div class="abs stamp" id="s1-stamp">Expired Dec 17</div>
+  <div class="abs glass ticket" id="s1-ticket">
+    <div class="t-top"><span>BOARDING PASS</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5L4 11l1.5-1.5 7 .5 4-4.5c1-1 2.6-1.2 3.3-.5.7.7.5 2.3-.5 3.3l-4.5 4 .5 7L14 21l-2.5-6.5-3 2.5v2.5L7 21l-1.5-3.5L2 16l1.5-1.5H6l2.5-3"/></svg></div>
+    <div class="t-big">Dec 24</div>
+    <div class="t-sub">Flight <span class="chip accent">in 4 days</span></div>
+  </div>
+</section>
+
+<!-- 2: countdown rings -->
+<section class="shot" id="s2">
+  <div class="abs liquid tinted pill todaybar" id="s2-today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <span class="lbl">Today</span><span id="s2-date">Sun, Dec 20, 2026</span>
+  </div>
+  <div class="abs z15 grid2x2" id="s2-grid"></div>
+</section>
+
+<!-- 3: the year on a timeline -->
+<section class="shot" id="s3">
+  <div class="abs glass vt" id="vt">
+    <div class="vt-head"><h2>Your next 12 months</h2><p>Drag, scroll or use the arrow keys.</p></div>
+    <div class="vt-nav">
+      <span class="liquid pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></span>
+      <span class="liquid pill">Today</span>
+      <span class="liquid pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></span>
+    </div>
+    <div class="vt-view"><div class="vt-track" id="vt-track"></div></div>
+  </div>
+</section>
+
+<!-- 4: into your calendar -->
+<section class="shot" id="s4">
+  <div class="abs z17 solo" id="s4-card"></div>
+  <div class="abs liquid tinted ics-chip" id="s4-chip"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>car-insurance.ics</div>
+  <div class="abs phone" id="s4-phone">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="lock-date" id="lock-date">Sunday, December 20</div>
+      <div class="lock-time" id="lock-time">10:30</div>
+      <div class="glass cal-widget" id="cal-widget">
+        <div class="cw-h"><b>MARCH 2027</b><span>CALENDAR</span></div>
+        <div class="cw-grid" id="cw-grid"></div>
+        <div class="cw-ev"><i></i>Car insurance renewal due</div>
+      </div>
+      <div class="liquid tinted notif" id="n1">
+        <span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="nm"><span>CALENDAR</span><span>9:00</span></span>
+        <span class="nt">Car insurance renewal due in 30 days</span>
+      </div>
+      <div class="liquid tinted notif" id="n2">
+        <span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span class="nm"><span>CALENDAR</span><span>9:00</span></span>
+        <span class="nt">Car insurance renewal due in 7 days</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5: private -->
+<section class="shot" id="s5">
+  <div class="abs priv-ring" id="s5-ring"></div>
+  <svg class="abs priv-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.2"/></svg>
+  <div class="abs priv-chips" id="s5-chips">
+    <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No account</span>
+    <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No server</span>
+    <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No tracking</span>
+  </div>
+  <div class="abs priv-sub" id="s5-sub">Your list stays in your browser. Backups are files you keep.</div>
+</section>
+
+<!-- 6: end card -->
+<section class="shot" id="s6">
+  <img class="abs end-icon" src="../app/icons/icon-512.png" alt="">
+  <div class="abs end-name">Renewly</div>
+  <div class="abs end-promise">Never miss a renewal or expiry date.</div>
+  <div class="abs end-meta">Free · Open source · Web · Windows · Mac</div>
+  <div class="abs liquid tinted pill end-url" id="end-url"></div>
+</section>
+
+<div id="caps"></div>
+
+<script>
+(() => {
+  const OWNER = new URLSearchParams(location.search).get('owner') || 'hanish-tolana';
+  window.SCENE = { width: 1920, height: 1080, duration: 37, fps: 30 };
+
+  // ------------------------------------------------------------ the app's rules (same as app/dates.js, items.js, view.js)
+  const LOCALE = 'en-US';
+  const TODAY = '2026-12-20';
+  const DAY = 86400000;
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const addDays = (s, n) => iso(parse(s) + n * DAY);
+  const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / DAY);
+  const fmt = (s, o = { day: 'numeric', month: 'short', year: 'numeric' }) => new Intl.DateTimeFormat(LOCALE, { ...o, timeZone: 'UTC' }).format(new Date(parse(s)));
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+  const countdownText = (d) => { const a = Math.abs(d); if (a < 60) return rtf.format(d, 'day'); if (a < 730) return rtf.format(Math.round(d / 30.4375), 'month'); return rtf.format(Math.round(d / 365.25), 'year'); };
+  function compact(d) {
+    if (d === 0) return { num: 'Today', unit: '' };
+    const a = Math.abs(d); const late = d < 0 ? ' late' : '';
+    if (a < 100) return { num: String(a), unit: `${a === 1 ? 'day' : 'days'}${late}` };
+    if (a < 730) { const n = Math.round(a / 30.4375); return { num: String(n), unit: `${n === 1 ? 'month' : 'months'}${late}` }; }
+    const n = Math.round(a / 365.25); return { num: String(n), unit: `${n === 1 ? 'year' : 'years'}${late}` };
+  }
+  const windowOf = (it) => (it.remindBefore.length ? Math.max(...it.remindBefore) : 30);
+  const fraction = (days, w) => (days < 0 ? 1 : Math.max(0, Math.min(1, days / w)));
+  function status(it, today) {
+    const days = daysBetween(today, it.date);
+    return { days, date: it.date, state: days < 0 ? 'overdue' : days <= windowOf(it) ? 'soon' : 'later' };
+  }
+  const toneOf = (s) => (s === 'overdue' ? 'danger' : s === 'soon' ? 'warn' : 'ok');
+  const stateLabel = (st) => (st.state === 'overdue' ? 'Overdue' : st.state === 'soon' ? (st.days === 0 ? 'Due today' : 'Due soon') : 'Upcoming');
+  const reminderLabel = (n) => (n === 0 ? 'On the day' : n === 1 ? '1 day' : n % 7 === 0 && n <= 21 ? (n === 7 ? '1 week' : `${n / 7} weeks`) : `${n} days`);
+  const repeatLabel = (r) => (r.unit === 'none' ? 'One-time' : r.unit === 'month' ? (r.interval === 1 ? 'Monthly' : `Every ${r.interval} months`) : r.interval === 1 ? 'Yearly' : `Every ${r.interval} years`);
+  const verb = (it) => (it.repeat.unit === 'none' ? 'Expires' : it.autoRenew ? 'Renews' : 'Due');
+  const money = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'USD' }).format(n);
+  const suffix = (r) => (r.unit === 'month' && r.interval === 1 ? ' / month' : r.unit === 'year' && r.interval === 1 ? ' / year' : ` / ${repeatLabel(r).replace(/^Every /, '')}`);
+
+  const ICON = {
+    id: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M15 10h3M15 13.5h3"/>',
+    shield: '<path d="M12 3l7 3v5.2c0 4.4-3 8.1-7 9.8-4-1.7-7-5.4-7-9.8V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.3 5.2L4 17v3h3l5.4-5.4a4 4 0 0 0 5.2-5.3l-2.4 2.4-2.6-.6-.6-2.6 2.7-2.2z"/>',
+    repeat: '<path d="M17 2.5l3 3-3 3"/><path d="M4 11V9.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M12 8.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
+    home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    heart: '<path d="M20.5 8.8A4.9 4.9 0 0 0 12 5.6a4.9 4.9 0 0 0-8.5 3.2c0 5.3 8.5 10.7 8.5 10.7s8.5-5.4 8.5-10.7z"/>',
+    money: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    edit: '<path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    trash: '<path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 12.2A2 2 0 0 0 9 21h6a2 2 0 0 0 2-1.8L18 7M9 7V4.5h6V7"/>',
+    auto: '<path d="M20 11.5A8 8 0 0 0 6 6.3L4 8.5M4 4v4.5h4.5"/><path d="M4 12.5a8 8 0 0 0 14 5.2l2-2.2M20 20v-4.5h-4.5"/>',
+  };
+  const CAT_ICON = { 'ID & documents': 'id', Insurance: 'shield', Warranty: 'wrench', Subscription: 'repeat', Membership: 'card', 'Home & utilities': 'home', Health: 'heart' };
+  const svg = (name, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+
+  // Sample list (the same one used for the app's screenshots).
+  const I = (name, category, date, repeat, cost, remindBefore, extra = {}) => ({ name, category, date, repeat, cost, remindBefore, autoRenew: false, ...extra });
+  const Y = { unit: 'year', interval: 1 };
+  const ONE = { unit: 'none', interval: 0 };
+  const passport = I('Passport', 'ID & documents', '2027-01-31', ONE, null, [180, 90, 30]);
+  const gym = I('Gym membership', 'Membership', '2027-01-06', Y, 480, [14]);
+  const car = I('Car insurance', 'Insurance', '2027-03-14', Y, 640, [30, 7]);
+  const phoneW = I('Phone warranty', 'Warranty', '2026-12-12', ONE, null, [30]);
+  const all = [
+    passport, gym, car, phoneW,
+    I('Streaming subscription', 'Subscription', '2027-01-20', { unit: 'month', interval: 1 }, 15.49, [3], { autoRenew: true }),
+    I('Domain name', 'Subscription', '2027-05-02', Y, 12, [30, 7]),
+    I('Health insurance', 'Insurance', '2027-09-01', Y, null, [30, 7]),
+    I("Driver's licence", 'ID & documents', '2029-06-18', ONE, null, [90, 30]),
+    I('Water filter', 'Home & utilities', '2027-01-03', { unit: 'month', interval: 6 }, 35, [7]),
+  ];
+
+  // ------------------------------------------------------------ motion helpers
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lin = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const easeIO = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  // Same spring as the app's rings (stiffness 90, damping 13): a little overshoot, then settles.
+  function springAt(dt) {
+    if (dt <= 0) return 0;
+    const w0 = Math.sqrt(90), z = 13 / (2 * w0), wd = w0 * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w0 * dt) * (Math.cos(wd * dt) + ((z * w0) / wd) * Math.sin(wd * dt));
+  }
+  const fade = (t, a, b, inDur = 0.45, outDur = 0.4) => Math.min(ease(lin(t, a, a + inDur)), 1 - ease(lin(t, b - outDur, b)));
+  const px = (n) => `${Math.round(n)}px`;
+  const $ = (s) => document.querySelector(s);
+
+  // ------------------------------------------------------------ item card (same markup as the app)
+  const C = 2 * Math.PI * 42;
+  function makeCard(item) {
+    const el = document.createElement('article');
+    el.innerHTML = `
+      <div class="ring-wrap"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="42"/><circle class="ring-bar" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" stroke-dasharray="${C.toFixed(2)}"/></svg>
+        <div class="ring-center"><b class="ring-num"></b><span class="ring-unit"></span></div></div>
+      <div class="item-body">
+        <div class="item-top"><h3 class="item-name">${item.name}</h3><span class="chip"></span></div>
+        <p class="item-when"><span class="w1"></span><strong class="w2"></strong></p>
+        <div class="tags">
+          <span class="tag">${svg(CAT_ICON[item.category])}${item.category}</span>
+          <span class="tag">${svg(item.autoRenew ? 'auto' : 'repeat')}${repeatLabel(item.repeat)}${item.autoRenew ? ', automatic' : ''}</span>
+          ${item.cost ? `<span class="tag">${svg('money')}${money(item.cost)}${suffix(item.repeat)}</span>` : ''}
+          <span class="tag">${svg('bell')}${item.remindBefore.map(reminderLabel).join(', ')}</span>
+        </div>
+      </div>
+      <div class="item-actions">
+        <span class="btn act">${svg('check', 2.4)}Renewed</span><span class="spacer"></span>
+        <span class="btn act plain icon cal">${svg('calendar')}</span><span class="btn act plain icon">${svg('edit')}</span><span class="btn act plain icon">${svg('trash')}</span>
+      </div>`;
+    const ref = { el, item, wrap: el.querySelector('.ring-wrap'), bar: el.querySelector('.ring-bar'), num: el.querySelector('.ring-num'), unit: el.querySelector('.ring-unit'),
+      chip: el.querySelector('.item-top .chip'), w1: el.querySelector('.w1'), w2: el.querySelector('.w2'), cal: el.querySelector('.cal'), key: '' };
+    return ref;
+  }
+  function setCard(ref, today, frac) {
+    const st = status(ref.item, today);
+    const tone = toneOf(st.state);
+    const key = `${today}`;
+    if (ref.key !== key) {
+      ref.key = key;
+      ref.el.className = `glass thin item tone-${tone}`;
+      ref.wrap.className = `ring-wrap tone-${tone}`;
+      const cd = compact(st.days);
+      ref.num.textContent = cd.num;
+      ref.num.className = `ring-num${/\d/.test(cd.num) ? '' : ' word'}`;
+      ref.unit.textContent = cd.unit;
+      ref.chip.className = `chip ${tone}`;
+      ref.chip.textContent = stateLabel(st);
+      ref.w1.textContent = `${verb(ref.item)} ${fmt(st.date)} · `;
+      ref.w2.textContent = countdownText(st.days);
+    }
+    ref.bar.style.strokeDashoffset = (C * (1 - clamp(frac))).toFixed(2);
+    return st;
+  }
+
+  // ------------------------------------------------------------ liquid lens (same maths as app/fx.js; inlined because the scene is opened from a file)
+  const NS = 'http://www.w3.org/2000/svg';
+  let defs = null, lensN = 0;
+  function lensMap(w, h, radius, bezel) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); const img = ctx.createImageData(w, h); const d = img.data;
+    const hw = w / 2, hh = h / 2, r = Math.max(0, radius);
+    for (let y = 0; y < h; y++) {
+      const py = y + 0.5 - hh, qy = Math.abs(py) - (hh - r);
+      for (let x = 0; x < w; x++) {
+        const pxx = x + 0.5 - hw, qx = Math.abs(pxx) - (hw - r);
+        const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+        const dist = -(Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r);
+        let dx = 0, dy = 0;
+        if (dist >= 0 && dist < bezel) {
+          let nx, ny;
+          if (ox > 0 || oy > 0) { nx = ox * Math.sign(pxx); ny = oy * Math.sign(py); } else if (qx > qy) { nx = Math.sign(pxx); ny = 0; } else { nx = 0; ny = Math.sign(py); }
+          const len = Math.hypot(nx, ny) || 1; const t = 1 - dist / bezel; const k = 1 - Math.sqrt(1 - t * t);
+          dx = (-nx / len) * k; dy = (-ny / len) * k;
+        }
+        const i = (y * w + x) * 4; d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0); return cv.toDataURL('image/png');
+  }
+  function lens(el) {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    if (w < 8 || h < 8) return;
+    const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
+    const bezel = Math.max(6, Math.min(Math.min(h, w) * 0.32, 40));
+    const strength = Math.min(26, bezel * 0.9);
+    if (!defs) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute'; defs = document.createElementNS(NS, 'defs'); s.append(defs); document.body.append(s); }
+    const id = `lens-${++lensN}`;
+    const f = document.createElementNS(NS, 'filter');
+    const set = (node, attrs) => { for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v)); return node; };
+    set(f, { id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+    f.append(set(document.createElementNS(NS, 'feImage'), { href: lensMap(w, h, radius, bezel), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' }));
+    [['R', 1, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'], ['G', 0.93, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0'], ['B', 0.86, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0']].forEach(([c, k, m]) => {
+      f.append(set(document.createElementNS(NS, 'feDisplacementMap'), { in: 'SourceGraphic', in2: 'map', scale: (strength * k * 2).toFixed(1), xChannelSelector: 'R', yChannelSelector: 'G', result: `d${c}` }));
+      f.append(set(document.createElementNS(NS, 'feColorMatrix'), { in: `d${c}`, type: 'matrix', values: m, result: `c${c}` }));
+    });
+    f.append(set(document.createElementNS(NS, 'feBlend'), { in: 'cR', in2: 'cG', mode: 'screen', result: 'rg' }));
+    f.append(set(document.createElementNS(NS, 'feBlend'), { in: 'rg', in2: 'cB', mode: 'screen' }));
+    defs.append(f);
+    el.style.setProperty('--lens', `url(#${id})`);
+    el.classList.add('lensing');
+  }
+
+  // ------------------------------------------------------------ captions
+  const CAPS = [
+    [0.0, 4.45, 'Passport expired the week before your trip?'],
+    [4.75, 8.8, 'Renewly gives everything that expires a countdown ring.'],
+    [8.9, 13.45, 'Full while it’s far away.\nRed the moment it’s late.'],
+    [13.75, 19.95, 'See your whole year on one timeline.'],
+    [20.4, 27.95, 'Add it once. Renewly reminds you —\neven in your phone’s calendar.'],
+    [28.35, 32.25, 'Private: nothing leaves your device.'],
+  ].map(([a, b, text]) => {
+    const el = document.createElement('div');
+    el.className = 'cap liquid tinted';
+    el.textContent = text;
+    $('#caps').append(el);
+    return { a, b, el };
+  });
+
+  // ------------------------------------------------------------ build shots
+  // 2: four cards
+  const s2cards = [passport, gym, car, phoneW].map(makeCard);
+  s2cards.forEach((r) => $('#s2-grid').append(r.el));
+  // Day counter for shot 2: Dec 20 -> Jan 10 between 9.0 s and 12.4 s.
+  const TICK_A = 9.0, TICK_B = 12.4, TICK_DAYS = 21;
+  const dayAt = (t) => TICK_DAYS * easeIO(lin(t, TICK_A, TICK_B));
+  // The moment the gym membership becomes overdue (Jan 7 = 18 days in), for its ring to spring to full red.
+  let gymLateAt = TICK_B;
+  for (let t = TICK_A; t <= TICK_B; t += 1 / 300) if (Math.floor(dayAt(t)) >= 18) { gymLateAt = t; break; }
+
+  // 3: timeline (layout as in app/view.js, sized for video)
+  const PPD = 7, GUT = 140, BUB = 72, LANE = 92, TOP = 150;
+  const start = '2026-12-01';
+  const months = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(Date.UTC(2026, 11 + i, 1));
+    const n = new Date(Date.UTC(2026, 12 + i, 1));
+    months.push({ date: iso(d.getTime()), x: GUT + daysBetween(start, iso(d.getTime())) * PPD, w: daysBetween(iso(d.getTime()), iso(n.getTime())) * PPD, m: d.getUTCMonth() + 1 });
+  }
+  const end = '2027-12-01';
+  const rangeW = daysBetween(start, end) * PPD;
+  const trackW = GUT + rangeW + GUT;
+  const bubbles = all.map((it) => {
+    const st = status(it, TODAY);
+    let x;
+    if (st.days < 0) x = GUT / 2; else if (it.date >= end) x = GUT + rangeW + GUT / 2; else x = GUT + daysBetween(start, it.date) * PPD + PPD / 2;
+    return { it, st, x: Math.round(x) };
+  });
+  const order = [...bubbles].sort((a, b) => a.x - b.x);
+  const laneEnds = [];
+  for (const b of order) {
+    let lane = laneEnds.findIndex((e) => e <= b.x - BUB);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = b.x; b.lane = lane;
+  }
+  const lanes = laneEnds.length;
+  const axisY = TOP + lanes * LANE + 12;
+  const todayX = GUT + daysBetween(start, TODAY) * PPD + Math.round(PPD / 2);
+  {
+    const tr = $('#vt-track');
+    tr.style.width = px(trackW);
+    let html = '';
+    months.forEach((m, i) => {
+      const label = fmt(m.date, i === 0 || m.m === 1 ? { month: 'short', year: 'numeric' } : { month: 'short' });
+      html += `<div class="vt-band${i % 2 ? ' alt' : ''}" style="left:${m.x}px;width:${m.w}px"></div><span class="vt-month${i === 0 ? ' now' : ''}" style="left:${m.x}px">${label}</span>`;
+    });
+    html += `<div class="vt-gutter over" style="left:0;width:${GUT}px">Overdue</div><div class="vt-gutter later" style="left:${GUT + rangeW}px;width:${GUT}px">Later</div>`;
+    html += `<div class="vt-axis" style="top:${axisY}px"></div>`;
+    html += `<div class="vt-today" style="left:${todayX}px;height:${axisY + 52 - 122}px"><span class="liquid tinted pill">Today</span></div>`;
+    for (const b of order) {
+      const tone = toneOf(b.st.state);
+      const top = TOP + (lanes - 1 - b.lane) * LANE;
+      html += `<span class="vt-dot tone-${tone}" style="left:${b.x}px;top:${axisY + 1}px"></span>`;
+      html += `<span class="vt-bubble tone-${tone}" data-i="${all.indexOf(b.it)}" style="left:${b.x}px;top:${top}px;--stem:${Math.max(0, axisY - top - 68)}px">${svg(CAT_ICON[b.it.category], 2)}</span>`;
+    }
+    html += `<div class="vt-lens" id="vt-lens"><div class="liquid tinted pill"><span class="dot"></span><span id="vt-lens-text"></span></div></div>`;
+    tr.innerHTML = html;
+  }
+  const bubbleEls = [...document.querySelectorAll('.vt-bubble')];
+  const viewW = 1690;
+  const maxScroll = trackW - viewW;
+  const xOf = (date) => GUT + daysBetween(start, date) * PPD + PPD / 2;
+  // Lens path: today -> car insurance (hold) -> health insurance (hold).
+  const PATH = [[14.5, todayX], [15.9, xOf(car.date)], [17.0, xOf(car.date)], [19.0, xOf('2027-09-01')], [20.4, xOf('2027-09-01')]];
+  function lensX(t) {
+    if (t <= PATH[0][0]) return PATH[0][1];
+    for (let i = 1; i < PATH.length; i++) {
+      const [t1, x1] = PATH[i], [t0, x0] = PATH[i - 1];
+      if (t <= t1) return x0 + (x1 - x0) * easeIO(lin(t, t0, t1));
+    }
+    return PATH[PATH.length - 1][1];
+  }
+  const dateAtX = (x) => addDays(start, clamp(Math.floor((x - GUT) / PPD), 0, 364));
+
+  // 4: car insurance card, calendar widget
+  const s4card = makeCard(car);
+  $('#s4-card').append(s4card.el);
+  setCard(s4card, TODAY, 1);
+  {
+    const g = $('#cw-grid');
+    let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="wd">${d}</span>`).join('');
+    // March 2027 starts on a Monday.
+    for (let d = 1; d <= 31; d++) h += `<span class="${d === 14 ? 'ev' : ''}">${d}</span>`;
+    g.innerHTML = h;
+  }
+
+  // 5: ring
+  const s5ring = document.createElement('div');
+  s5ring.innerHTML = `<div class="ring-wrap tone-ok"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="42"/><circle class="ring-bar" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" stroke-dasharray="${C.toFixed(2)}"/></svg></div>`;
+  $('#s5-ring').append(s5ring);
+  const s5bar = s5ring.querySelector('.ring-bar');
+
+  // 6: URL
+  $('#end-url').textContent = `${OWNER}.github.io/renewly`;
+
+  // ------------------------------------------------------------ one-time layout work after fonts are in
+  let ready = false;
+  function setup() {
+    ready = true;
+    for (const c of CAPS) {
+      const w = c.el.offsetWidth, h = c.el.offsetHeight;
+      c.el.style.left = px((1920 - w) / 2);
+      c.el.style.top = px(1080 - 76 - h);
+    }
+    document.querySelectorAll('.liquid').forEach(lens);
+    // Where the calendar button sits, for the .ics chip to start from.
+    const b = s4card.cal.getBoundingClientRect();
+    setup.calX = b.left + b.width / 2; setup.calY = b.top + b.height / 2;
+  }
+
+  const show = (el, o, dy = 0, dx = 0) => { el.style.opacity = o.toFixed(3); el.style.transform = dy || dx ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` : ''; };
+
+  // ------------------------------------------------------------ render(t)
+  window.render = (t) => {
+    if (!ready) setup();
+    const root = document.documentElement.style;
+    root.setProperty('--px', (Math.sin(t * 0.21) * 0.6).toFixed(3));
+    root.setProperty('--py', (Math.cos(t * 0.17) * 0.5).toFixed(3));
+
+    for (const c of CAPS) c.el.style.opacity = (c.a === 0 ? 1 - ease(lin(t, c.b - 0.3, c.b)) : fade(t, c.a, c.b, 0.3, 0.3)).toFixed(3);
+
+    // 1: problem (frame 0 is already a full picture)
+    const o1 = 1 - ease(lin(t, 4.35, 4.8));
+    show($('#s1'), o1, -30 * ease(lin(t, 4.35, 4.8)));
+    show($('#s1-ticket'), 1, Math.round(4 * Math.sin(t * 1.1 + 1)));
+    const st = ease(lin(t, 1.0, 1.35));
+    show($('#s1-stamp'), st, 18 * (1 - st));
+    show($('#s1-book'), 1, -6 * Math.sin(t * 1.3));
+
+    // 2: rings
+    const o2 = fade(t, 4.7, 13.55, 0.45, 0.4);
+    show($('#s2'), o2, o2 < 1 && t > 12 ? -30 * ease(lin(t, 13.15, 13.55)) : 0);
+    if (o2 > 0) {
+      const day = Math.floor(dayAt(t));
+      const today = addDays(TODAY, day);
+      $('#s2-date').textContent = fmt(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      const ticking = t > TICK_A - 0.2 && t < TICK_B + 0.3;
+      $('#s2-today').style.boxShadow = ticking ? '0 0 0 3px color-mix(in oklab, var(--accent) 55%, transparent), 0 10px 30px -10px rgb(0 0 0 / 45%)' : '';
+      s2cards.forEach((ref, i) => {
+        const appear = 5.0 + i * 0.28;
+        const a = ease(lin(t, appear, appear + 0.5));
+        show(ref.el, a, 26 * (1 - a));
+        const cont = daysBetween(TODAY, ref.item.date) - dayAt(t); // smooth day count for the ring
+        let target = cont < 0 ? 1 : clamp(cont / windowOf(ref.item));
+        let f = target * springAt(t - appear - 0.1);
+        if (ref.item === gym && t >= gymLateAt) f = springAt(t - gymLateAt);
+        setCard(ref, today, f);
+      });
+    }
+
+    // 3: timeline
+    const o3 = fade(t, 13.45, 20.35, 0.5, 0.4);
+    show($('#s3'), o3, o3 < 1 && t < 14.2 ? 30 * (1 - ease(lin(t, 13.45, 13.95))) : o3 < 1 ? -30 * ease(lin(t, 19.95, 20.35)) : 0);
+    if (o3 > 0) {
+      const lx = lensX(t);
+      const scroll = clamp(lx - viewW * 0.55, 0, maxScroll);
+      $('#vt-track').style.transform = `translateX(${-Math.round(scroll)}px)`;
+      let best = null;
+      for (const b of bubbles) { const d = Math.abs(b.x - lx); if (d < 44 && (!best || d < Math.abs(best.x - lx))) best = b; }
+      const w = best ? easeIO(1 - Math.abs(best.x - lx) / 44) : 0;
+      const shownX = best ? lx + (best.x - lx) * w : lx;
+      const lensEl = $('#vt-lens');
+      lensEl.style.transform = `translateX(${Math.round(shownX)}px)`;
+      lensEl.style.opacity = ease(lin(t, 14.0, 14.4)).toFixed(3);
+      const near = best && w > 0.5 ? best : null;
+      lensEl.style.setProperty('--tone', near ? `var(--tone-${toneOf(near.st.state)})` : 'var(--accent)');
+      $('#vt-lens-text').textContent = near ? `${near.it.name} · ${fmt(near.it.date)}` : fmt(dateAtX(lx), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      bubbleEls.forEach((el) => el.classList.toggle('near', !!near && all[Number(el.dataset.i)] === near.it));
+    }
+
+    // 4: calendar
+    const o4 = fade(t, 20.3, 28.05, 0.45, 0.4);
+    show($('#s4'), o4, o4 < 1 && t > 27 ? -30 * ease(lin(t, 27.65, 28.05)) : 0);
+    if (o4 > 0) {
+      const pressed = t > 21.2 && t < 21.75;
+      s4card.cal.classList.toggle('press', pressed);
+      const fly = ease(lin(t, 21.55, 22.6));
+      const chip = $('#s4-chip');
+      const x0 = setup.calX - 40, y0 = setup.calY - 36, x1 = 1360, y1 = 330;
+      const arc = Math.sin(Math.PI * fly) * -90;
+      chip.style.opacity = (lin(t, 21.5, 21.7) * (1 - lin(t, 22.35, 22.7))).toFixed(3);
+      chip.style.transform = `translate(${Math.round(x0 + (x1 - x0) * fly)}px, ${Math.round(y0 + (y1 - y0) * fly + arc)}px)`;
+      const phoneIn = ease(lin(t, 20.5, 21.1));
+      show($('#s4-phone'), phoneIn, 40 * (1 - phoneIn));
+      show($('#cal-widget'), ease(lin(t, 22.6, 23.0)), 16 * (1 - ease(lin(t, 22.6, 23.0))));
+      const stage = t < 23.4 ? 0 : t < 25.4 ? 1 : 2;
+      $('#lock-date').textContent = stage === 0 ? 'Sunday, December 20' : stage === 1 ? fmt('2027-02-12', { weekday: 'long', month: 'long', day: 'numeric' }) : fmt('2027-03-07', { weekday: 'long', month: 'long', day: 'numeric' });
+      $('#lock-time').textContent = stage === 0 ? '10:30' : '9:00';
+      const n1 = ease(lin(t, 23.4, 23.9));
+      const n2 = ease(lin(t, 25.4, 25.9));
+      const n1y = 484 + 20 * (1 - n1) + 118 * n2;
+      $('#n1').style.top = px(n1y);
+      $('#n1').style.opacity = (n1 * (1 - 0.35 * n2)).toFixed(3);
+      $('#n2').style.top = px(484 + 20 * (1 - n2));
+      $('#n2').style.opacity = n2.toFixed(3);
+    }
+
+    // 5: private
+    const o5 = fade(t, 28.2, 32.4, 0.45, 0.4);
+    show($('#s5'), o5);
+    if (o5 > 0) {
+      s5bar.style.strokeDashoffset = (C * (1 - clamp(springAt(t - 28.4)))).toFixed(2);
+      const c = ease(lin(t, 29.0, 29.6));
+      show($('#s5-chips'), c, 20 * (1 - c));
+      const s = ease(lin(t, 29.6, 30.2));
+      show($('#s5-sub'), s, 14 * (1 - s));
+    }
+
+    // 6: end card
+    const o6 = ease(lin(t, 32.35, 32.95));
+    show($('#s6'), o6, 24 * (1 - o6));
+  };
+})();
+</script>
+</body>
+</html>

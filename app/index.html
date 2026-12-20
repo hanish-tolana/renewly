@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Renewly: never miss a renewal or expiry date</title>
+    <meta
+      name="description"
+      content="A private, offline tracker for passports, insurance, warranties, subscriptions and anything else that expires or renews. Countdown rings, a 12-month timeline and calendar reminders. No account, nothing uploaded."
+    />
+    <meta name="theme-color" content="#06070b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <!-- Ring gradients, shared by every countdown ring on the page. -->
+    <svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+      <defs>
+        <linearGradient id="ring-ok" x1="0" y1="0" x2="1" y2="1">
+          <stop class="s1" offset="0" />
+          <stop class="s2" offset="1" />
+        </linearGradient>
+        <linearGradient id="ring-warn" x1="0" y1="0" x2="1" y2="1">
+          <stop class="s1" offset="0" />
+          <stop class="s2" offset="1" />
+        </linearGradient>
+        <linearGradient id="ring-danger" x1="0" y1="0" x2="1" y2="1">
+          <stop class="s1" offset="0" />
+          <stop class="s2" offset="1" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <nav class="navbar liquid" aria-label="Main">
+      <a class="brand" href="#main">
+        <img src="icons/icon-192.png" alt="" width="32" height="32" />
+        Renewly
+      </a>
+      <div class="nav-actions">
+        <button class="btn liquid sm nav-cal" id="ics-all" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          <span class="nav-cal-text">Add all to calendar</span>
+        </button>
+        <button class="btn primary sm" id="add-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          Add
+        </button>
+      </div>
+    </nav>
+
+    <main class="wrap" id="main">
+      <header class="intro">
+        <p class="eyebrow"><span class="dot live"></span> Private · Offline · Free</p>
+        <h1 class="intro-title">Never miss a renewal <span class="shine-text">or expiry date.</span></h1>
+        <p class="intro-lead muted">Passports, insurance, warranties, subscriptions. See what is coming, and let your own calendar do the reminding.</p>
+      </header>
+
+      <p class="banner glass" id="storage-warning" role="status" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9.5 17h-19L12 3z" /><path d="M12 10v4M12 17.5h.01" /></svg>
+        <span>This browser is blocking storage, so your items will be lost when you close this page. Download a backup before leaving, or open Renewly in a normal (not private) window.</span>
+      </p>
+
+      <!-- Empty state: shown until the first item is added. -->
+      <section class="glass onboard" id="empty" aria-labelledby="empty-h" hidden>
+        <div class="onboard-head">
+          <div class="onboard-ring" aria-hidden="true">
+            <svg viewBox="0 0 100 100"><circle class="ring-track" cx="50" cy="50" r="42" /><circle class="ring-bar" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" /></svg>
+          </div>
+          <div>
+            <h2 class="title" id="empty-h">What expires or renews in your life?</h2>
+            <p class="muted">Pick a starting point. Renewly fills in sensible reminders, and you only need to check the date.</p>
+          </div>
+        </div>
+        <div class="tpl-grid" id="templates"></div>
+        <div class="onboard-foot">
+          <button class="btn primary" id="add-own" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add your own
+          </button>
+          <button class="btn plain" id="restore-empty" type="button">Restore from a backup</button>
+        </div>
+      </section>
+
+      <!-- Dashboard: shown once there is at least one item. -->
+      <section class="dash" id="dash" aria-label="Overview" hidden>
+        <article class="glass nextup" id="nextup"></article>
+        <div class="tiles" role="list" aria-label="Summary">
+          <div class="glass tile tile-overdue" role="listitem">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.2h.01" /></svg></span>
+            <b class="tile-num" id="t-overdue">0</b>
+            <span class="tile-label">Overdue</span>
+          </div>
+          <div class="glass tile tile-soon" role="listitem">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg></span>
+            <b class="tile-num" id="t-soon">0</b>
+            <span class="tile-label">Due in 30 days</span>
+          </div>
+          <div class="glass tile tile-total" role="listitem">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></svg></span>
+            <b class="tile-num" id="t-total">0</b>
+            <span class="tile-label">Items tracked</span>
+          </div>
+          <div class="glass tile tile-cost" role="listitem">
+            <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h.01M3 10h18" /></svg></span>
+            <b class="tile-num" id="t-cost">–</b>
+            <span class="tile-label">Yearly cost of recurring items</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass timeline" id="timeline" aria-labelledby="tl-h" hidden>
+        <div class="tl-head">
+          <div>
+            <h2 class="headline" id="tl-h">Your next 12 months</h2>
+            <p class="small muted" id="tl-help">Drag, scroll or use the arrow keys. Choose an item to jump to it.</p>
+          </div>
+          <div class="tl-nav">
+            <button class="btn liquid icon" id="tl-prev" type="button" aria-label="Earlier months">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+            </button>
+            <button class="btn liquid sm" id="tl-today" type="button">Today</button>
+            <button class="btn liquid icon" id="tl-next" type="button" aria-label="Later months">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="tl-scroller" id="tl-scroller" tabindex="0" role="region" aria-label="Timeline of the next 12 months" aria-describedby="tl-help">
+          <div class="tl-track" id="tl-track"></div>
+        </div>
+      </section>
+
+      <section class="items-section" id="items-section" aria-labelledby="items-h" hidden>
+        <div class="items-head">
+          <h2 class="headline" id="items-h">All items <span class="count" id="items-count"></span></h2>
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+            <label class="visually-hidden" for="search">Search items</label>
+            <input id="search" type="search" placeholder="Search" autocomplete="off" />
+          </div>
+        </div>
+        <div class="cat-chips" id="cat-chips" role="group" aria-label="Filter by category"></div>
+        <p class="list-status" id="list-status" role="status"></p>
+        <div class="list" id="list"></div>
+      </section>
+
+      <div class="panels">
+        <section class="glass pad panel" aria-labelledby="reminders-h">
+          <div class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></svg></div>
+          <h2 class="headline" id="reminders-h">Reminders</h2>
+          <p class="muted">
+            Put your dates in the calendar you already use: Google Calendar, Apple Calendar or Outlook. It reminds you at 09:00 on each
+            reminder day, on your phone too, even when Renewly is closed.
+          </p>
+          <div class="row">
+            <button class="btn" id="ics-all-2" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" /></svg>
+              Download calendar file (.ics)
+            </button>
+          </div>
+          <div class="divider"></div>
+          <label class="switch" id="notify-row">
+            <input type="checkbox" role="switch" id="notify-switch" />
+            <span class="switch-ui"></span>
+            <span class="switch-text">
+              Notify me in this browser
+              <span class="small muted block" id="notify-text">When you open Renewly and something is inside its reminder window.</span>
+            </span>
+          </label>
+        </section>
+
+        <section class="glass pad panel" aria-labelledby="backup-h">
+          <div class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97" /><path d="M12 12v8M9 15l3-3 3 3" /></svg></div>
+          <h2 class="headline" id="backup-h">Backup and other devices</h2>
+          <p class="muted">
+            Your items are saved only in this browser on this device. Download a backup now and then, and restore it here or on another
+            device. Items already in the list are kept; newer copies win.
+          </p>
+          <div class="row">
+            <button class="btn" id="export-btn" type="button" disabled>Download backup</button>
+            <button class="btn" id="import-btn" type="button">Restore from backup…</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden />
+          </div>
+        </section>
+      </div>
+
+      <section class="section" id="features" aria-labelledby="features-h">
+        <div class="section-head">
+          <p class="eyebrow">Why Renewly</p>
+          <h2 class="title" id="features-h">Calm about everything that expires.</h2>
+        </div>
+        <div class="grid-auto">
+          <article class="glass feature" data-tilt="4" data-reveal="0">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" opacity=".35" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" /></svg></div>
+            <h3>Countdown rings</h3>
+            <p>Each item's ring is full while the date is far away and empties as the date nears. Red means overdue.</p>
+          </article>
+          <article class="glass feature" data-tilt="4" data-reveal="1">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4" /></svg></div>
+            <h3>Your calendar reminds you</h3>
+            <p>One .ics file puts every date and every reminder into Google, Apple or Outlook calendar.</p>
+          </article>
+          <article class="glass feature" data-tilt="4" data-reveal="2">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3 3-3 3" /><path d="M4 11V9.5a4 4 0 0 1 4-4h12" /><path d="M7 21.5l-3-3 3-3" /><path d="M20 13v1.5a4 4 0 0 1-4 4H4" /></svg></div>
+            <h3>Repeats done right</h3>
+            <p>Subscriptions roll forward on their own. The 31st stays the last day of shorter months.</p>
+          </article>
+          <article class="glass feature" data-tilt="4" data-reveal="3">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg></div>
+            <h3>Nothing leaves your device</h3>
+            <p>No account, no server, no tracking. Your list lives in this browser and in backups you keep.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="video" aria-labelledby="video-h">
+        <div class="section-head">
+          <p class="eyebrow">See it in action</p>
+          <h2 class="title" id="video-h">Renewly in 37 seconds.</h2>
+        </div>
+        <div class="glass video-card" data-reveal>
+          <video controls playsinline preload="none" poster="media/explainer-poster.jpg">
+            <source src="media/explainer.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-h">
+        <div class="section-head">
+          <p class="eyebrow">Questions</p>
+          <h2 class="title" id="faq-h">Good to know.</h2>
+        </div>
+        <div class="faq">
+          <details class="glass">
+            <summary>How do the reminders reach me?</summary>
+            <p>
+              Renewly has no server, so your own calendar does the reminding. Download the calendar file and open it: each date becomes an
+              all-day event with an alert at 09:00 for every reminder you chose. Repeating items repeat in your calendar too.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>Does it work with Google Calendar?</summary>
+            <p>
+              Yes. Apple Calendar and Outlook import the file straight away. For Google Calendar, use Settings, then Import &amp; export on
+              calendar.google.com. Google may replace the alerts with your default notification settings.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>Where is my list stored?</summary>
+            <p>
+              Only in this browser's local storage, on this device. Clearing your browser data deletes it, so download a backup now and then.
+              Notes are included in calendar files, so keep secrets out of notes you put in a shared calendar.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>What does "Renews automatically" do?</summary>
+            <p>
+              Use it for things that charge you by themselves, like a streaming subscription. The date moves to the next period on its own.
+              Everything else stays overdue until you choose Mark renewed.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>Can I use it on my phone and my computer?</summary>
+            <p>
+              Yes. Open it in any modern browser, or install it from your browser's menu. To move your list, download a backup on one device
+              and restore it on the other.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap glass">
+      <p>
+        Renewly is free and open source. Nothing you enter leaves your device.
+        <a href="https://github.com/hanish-tolana/renewly">View the source code</a>.
+      </p>
+      <div class="get-app">
+        <a class="btn sm glassy" href="https://github.com/hanish-tolana/renewly/releases/latest/download/Renewly-Windows-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" /></svg>
+          Windows
+        </a>
+        <a class="btn sm glassy" href="https://github.com/hanish-tolana/renewly/releases/latest/download/Renewly-Mac.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" /></svg>
+          Mac
+        </a>
+      </div>
+    </footer>
+
+    <!-- Add / edit sheet -->
+    <dialog class="sheet" id="item-dialog" aria-labelledby="dlg-title">
+      <form id="item-form" novalidate>
+        <div class="sheet-head">
+          <h2 class="headline" id="dlg-title">Add item</h2>
+          <button type="button" class="btn icon sm" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="quick" id="quick-wrap">
+            <p class="label" id="quick-label">Start from a template</p>
+            <div class="quick-row" id="quick-templates" role="group" aria-labelledby="quick-label"></div>
+          </div>
+
+          <label class="field">
+            <span>Name</span>
+            <input id="f-name" name="name" type="text" required maxlength="120" placeholder="For example: Passport" autocomplete="off" />
+          </label>
+
+          <div class="grid2">
+            <label class="field">
+              <span>Category</span>
+              <select id="f-category"></select>
+            </label>
+            <label class="field">
+              <span>Expiry or renewal date</span>
+              <input id="f-date" type="date" required />
+            </label>
+          </div>
+
+          <div class="field">
+            <span class="label" id="repeat-label">Repeats</span>
+            <div class="segmented liquid repeat-seg" id="f-repeat" role="radiogroup" aria-labelledby="repeat-label">
+              <button type="button" role="radio" data-value="none" aria-selected="true">One-time</button>
+              <button type="button" role="radio" data-value="month">Monthly</button>
+              <button type="button" role="radio" data-value="year">Yearly</button>
+              <button type="button" role="radio" data-value="custom">Custom</button>
+            </div>
+          </div>
+
+          <div class="custom-repeat" id="custom-repeat" hidden>
+            <span class="label">Every</span>
+            <label class="visually-hidden" for="f-interval">How many</label>
+            <input id="f-interval" type="number" min="1" max="120" step="1" value="3" inputmode="numeric" />
+            <label class="visually-hidden" for="f-unit">Months or years</label>
+            <select id="f-unit">
+              <option value="months">months</option>
+              <option value="years">years</option>
+            </select>
+          </div>
+
+          <label class="switch auto-row" id="auto-wrap" hidden>
+            <input type="checkbox" role="switch" id="f-auto" />
+            <span class="switch-ui"></span>
+            <span class="switch-text">
+              Renews automatically
+              <span class="small muted block">For something that charges you by itself. The date moves forward on its own.</span>
+            </span>
+          </label>
+
+          <div class="grid2">
+            <label class="field">
+              <span>Cost <span class="subtle">(optional)</span></span>
+              <input id="f-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+            </label>
+            <label class="field">
+              <span>Currency</span>
+              <input id="f-currency" type="text" list="currency-list" maxlength="3" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+
+          <fieldset class="field reminders">
+            <legend class="label">Remind me before</legend>
+            <div class="rem-chips" id="f-reminders"></div>
+            <div class="custom-rem">
+              <label for="f-custom-rem" class="visually-hidden">Another reminder, in days before</label>
+              <input type="number" id="f-custom-rem" min="0" max="365" step="1" placeholder="Other, in days" inputmode="numeric" />
+              <button type="button" class="btn" id="add-rem">Add</button>
+            </div>
+          </fieldset>
+
+          <label class="field">
+            <span>Notes <span class="subtle">(optional)</span></span>
+            <textarea id="f-notes" maxlength="2000" placeholder="Where it is kept, how to renew, a phone number…"></textarea>
+          </label>
+          <p class="small muted hint">Notes are included when you add this item to a calendar.</p>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="save-btn">Add item</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Renew sheet for one-time items (a passport gets a new expiry date). -->
+    <dialog class="sheet small-sheet" id="renew-dialog" aria-labelledby="renew-title">
+      <form id="renew-form" novalidate>
+        <div class="sheet-head">
+          <h2 class="headline" id="renew-title">Renewed</h2>
+          <button type="button" class="btn icon sm" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <p class="muted" id="renew-text">What is the new expiry date?</p>
+          <label class="field">
+            <span>New expiry date</span>
+            <input id="renew-date" type="date" required />
+          </label>
+          <div class="renew-quick" id="renew-quick" role="group" aria-label="Quick picks"></div>
+          <p class="form-error" id="renew-error" role="alert" hidden></p>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Save new date</button>
+        </div>
+      </form>
+    </dialog>
+
+    <datalist id="currency-list"></datalist>
+  </body>
+</html>

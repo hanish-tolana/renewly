@@ -1,0 +1,86 @@
+{
+  "name": "renewly",
+  "productName": "Renewly",
+  "version": "1.0.0",
+  "description": "A private, offline tracker for passports, insurance, warranties, subscriptions and anything else that expires or renews. Calendar reminders, no account, no server.",
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "author": "hanish-tolana",
+  "license": "MIT",
+  "homepage": "https://hanish-tolana.github.io/renewly/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hanish-tolana/renewly.git"
+  },
+  "keywords": [
+    "reminders",
+    "expiry",
+    "renewal",
+    "subscriptions",
+    "warranty",
+    "passport",
+    "ics",
+    "calendar",
+    "offline",
+    "privacy",
+    "pwa"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "desktop": {
+    "width": 1100,
+    "height": 820,
+    "background": "#06070b",
+    "permissions": [
+      "notifications"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.hanish-tolana.renewly",
+    "productName": "Renewly",
+    "files": [
+      "app/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Renewly-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "artifactName": "Renewly-Mac.${ext}",
+      "hardenedRuntime": false
+    }
+  }
+}
