@@ -1,5 +1,6 @@
 // Item model and the rules that turn items into a dashboard. No DOM here.
 import {
+  addDays,
   addMonths,
   addPeriods,
   daysBetween,
@@ -161,7 +162,10 @@ export function summarize(items, today) {
   return { overdue, next30, total: items.length, yearly: yearlyCostByCurrency(items) };
 }
 
-/** Mark a recurring item renewed: move it one period past its current due date. */
+/**
+ * Mark a recurring item renewed: move it one period past its current due date.
+ * If that is still today or earlier (renewed more than a period late), use the first date after today.
+ */
 export function markRenewed(item, today, newDate) {
   const now = Date.now();
   if (!isRecurring(item.repeat)) {
@@ -169,7 +173,9 @@ export function markRenewed(item, today, newDate) {
     return { ...item, date: newDate, anchorDay: parts(newDate).d, updatedAt: now };
   }
   const current = effectiveDate(item, today);
-  return { ...item, date: addPeriods(current, item.repeat, 1, item.anchorDay), updatedAt: now };
+  let next = addPeriods(current, item.repeat, 1, item.anchorDay);
+  if (next <= today) next = nextOnOrAfter(current, item.repeat, addDays(today, 1), item.anchorDay);
+  return { ...item, date: next, updatedAt: now };
 }
 
 /** Auto-renewing items whose stored date is in the past get their stored date moved forward. */
@@ -190,6 +196,7 @@ export function rollForward(items, today) {
 export function dueForNotification(items, today, lastNotified = {}) {
   return items.filter((item) => {
     if (lastNotified[item.id] === today) return false;
+    if (!Array.isArray(item.remindBefore) || !item.remindBefore.length) return false; // the user chose no reminders
     const { days } = itemStatus(item, today);
     return days <= reminderWindow(item);
   });

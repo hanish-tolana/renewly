@@ -5,13 +5,14 @@ import { formatMoney, repeatLabel } from './items.js';
 const CRLF = '\r\n';
 const encoder = new TextEncoder();
 
-/** Escapes a TEXT value: backslash, semicolon, comma and newlines. */
+/** Escapes a TEXT value: backslash, semicolon, comma and newlines. Other control characters are not allowed, so they are dropped. */
 export function escapeText(value) {
   return String(value ?? '')
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\r\n|\r|\n/g, '\\n');
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
 }
 
 /**
@@ -64,7 +65,8 @@ export function rrule(repeat, date, anchorDay) {
     return rule;
   }
   let rule = `FREQ=YEARLY;INTERVAL=${repeat.interval}`;
-  if (m === 2 && day === 29) rule += ';BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1';
+  // A February date anchored to the 29th or later (e.g. a month-end item) is the 29th in leap years.
+  if (m === 2 && day >= 29) rule += ';BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1';
   return rule;
 }
 

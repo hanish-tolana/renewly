@@ -123,3 +123,13 @@ test('migration hook upgrades a bare array', () => {
   const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify([{ id: 'a', name: 'A', date: '2027-01-01' }]) });
   assert.equal(createStore(storage).read().items.length, 1);
 });
+
+test('an anchor day that does not fit the date is reset to the date', () => {
+  const anchor = (date, anchorDay) => normalizeItem({ name: 'A', date, anchorDay }).item.anchorDay;
+  assert.equal(anchor('2027-02-28', 31), 31); // clamped month end keeps its anchor
+  assert.equal(anchor('2027-04-30', 31), 31);
+  assert.equal(anchor('2027-03-31', 5), 31); // would move the 31st to the 5th
+  assert.equal(anchor('2027-03-15', 31), 15); // not a month end
+  assert.equal(anchor('2027-02-28', 40), 28);
+  assert.equal(anchor('2027-01-10', undefined), 10);
+});

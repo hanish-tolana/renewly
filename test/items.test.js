@@ -164,3 +164,21 @@ test('currency guess from locale', () => {
   assert.equal(currencyForLocale('en'), 'USD');
   assert.equal(currencyForLocale('ja'), 'JPY');
 });
+
+test('mark renewed on an item more than a period late lands after today', () => {
+  const late = item({ date: '2026-09-15', anchorDay: 15, repeat: { unit: 'month', interval: 1 } });
+  const r = markRenewed(late, TODAY);
+  assert.equal(r.date, '2027-01-15');
+  assert.equal(itemStatus(r, TODAY).state, 'soon');
+  // renewed exactly one period late, on the next due date: not due again today
+  const r2 = markRenewed(item({ date: '2026-11-20', anchorDay: 20, repeat: { unit: 'month', interval: 1 } }), TODAY);
+  assert.equal(r2.date, '2027-01-20');
+  // month-end anchor is kept
+  const r3 = markRenewed(item({ date: '2026-06-30', anchorDay: 31, repeat: { unit: 'month', interval: 1 } }), TODAY);
+  assert.equal(r3.date, '2026-12-31');
+});
+
+test('items with no reminders never notify', () => {
+  const quiet = item({ id: 'q', date: '2026-12-22', remindBefore: [] });
+  assert.deepEqual(dueForNotification([quiet], TODAY, {}), []);
+});

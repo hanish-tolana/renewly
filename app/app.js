@@ -101,13 +101,21 @@ const TEMPLATE_ICON = {
 // ---------------------------------------------------------------- storage
 
 function pickStorage() {
+  let s = null;
   try {
-    const s = window.localStorage;
+    s = window.localStorage;
     const probe = '__renewly_probe__';
     s.setItem(probe, '1');
     s.removeItem(probe);
     return { storage: s, persistent: true };
   } catch {
+    // Full (the quota is shared with other apps on this origin) or blocked. A saved list is still shown;
+    // saving then reports the error instead of the list looking empty.
+    try {
+      if (s && s.getItem(STORAGE_KEY) !== null) return { storage: s, persistent: false };
+    } catch {
+      /* blocked: fall back to memory */
+    }
     const mem = new Map();
     return {
       storage: { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) },

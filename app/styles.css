@@ -460,6 +460,9 @@
 }
 
 .link-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere; /* a long name without spaces must not widen the page */
+  text-align: start;
   padding: 0;
   border: 0;
   background: none;
@@ -663,7 +666,7 @@
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-2);
   pointer-events: none;
 }
 
@@ -879,7 +882,7 @@
 .count {
   margin-left: 4px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1238,6 +1241,12 @@ dialog.sheet {
   overflow-x: hidden;
 }
 
+/* The title holds the item's name: let a long name wrap so the close button stays on screen. */
+.sheet-head .headline {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1443,6 +1452,13 @@ fieldset.reminders legend {
 
 dialog.sheet.small-sheet {
   width: min(100% - 24px, 440px);
+}
+
+/* On phones every sheet is a full-width bottom sheet (glass.css); keep the small one full width too. */
+@media (max-width: 640px) {
+  dialog.sheet.small-sheet {
+    width: 100%;
+  }
 }
 
 .renew-quick {

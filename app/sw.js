@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
 // Bump VERSION whenever app files change so visitors get the new copy.
-const VERSION = 'renewly-v2.0.0';
+const VERSION = 'renewly-v2.0.1';
 const SHELL = [
   './',
   'index.html',
@@ -27,7 +27,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll(SHELL))
+      // cache: 'reload' skips the HTTP cache, so a new version never stores files from the old one.
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });

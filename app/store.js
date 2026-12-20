@@ -1,6 +1,6 @@
 // Saving and loading. Everything stays in this browser's localStorage; nothing is sent anywhere.
 // Storage is injectable so tests can use a plain object instead of localStorage.
-import { isValidDate, parts } from './dates.js';
+import { daysInMonth, isValidDate, parts } from './dates.js';
 import { CATEGORIES, MAX_REMINDER_DAYS } from './items.js';
 
 export const STORAGE_KEY = 'renewly:v1';
@@ -70,8 +70,11 @@ export function normalizeItem(raw, { defaultCurrency = 'USD' } = {}) {
     ),
   ].sort((a, b) => b - a);
 
+  // The anchor is the date's own day, or a later day when the date was clamped to a month's end (Jan 31 → Feb 28).
   const anchor = Math.round(Number(raw.anchorDay));
-  const anchorDay = Number.isFinite(anchor) && anchor >= 1 && anchor <= 31 ? anchor : parts(raw.date).d;
+  const p = parts(raw.date);
+  const atMonthEnd = p.d === daysInMonth(p.y, p.m);
+  const anchorDay = anchor === p.d || (atMonthEnd && anchor > p.d && anchor <= 31) ? anchor : p.d;
 
   const now = Date.now();
   return {

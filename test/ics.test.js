@@ -113,3 +113,16 @@ test('builds a valid calendar with CRLF, all-day events, RRULE and alarms', () =
   assert.match(text, /SUMMARY:Passport expires\r\n/);
   assert.match(text, /END:VCALENDAR\r\n$/);
 });
+
+test('a February date anchored to the month end repeats on Feb 29 in leap years', () => {
+  // Jan 31 renewed monthly lands on Feb 28 (anchor 31); switched to yearly, the app moves it to Feb 29 in 2028.
+  assert.equal(
+    rrule({ unit: 'year', interval: 1 }, '2027-02-28', 31),
+    'FREQ=YEARLY;INTERVAL=1;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1',
+  );
+  assert.equal(rrule({ unit: 'year', interval: 1 }, '2027-02-28', 28), 'FREQ=YEARLY;INTERVAL=1');
+});
+
+test('control characters are dropped from text values', () => {
+  assert.equal(escapeText('a\u0007b\u0000c\td\u007f'), 'abc\td');
+});
