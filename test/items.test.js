@@ -182,3 +182,12 @@ test('items with no reminders never notify', () => {
   const quiet = item({ id: 'q', date: '2026-12-22', remindBefore: [] });
   assert.deepEqual(dueForNotification([quiet], TODAY, {}), []);
 });
+
+test('notifications come most urgent first, so a capped list keeps the overdue ones', () => {
+  const items = [
+    item({ id: 'later', date: '2027-01-15' }),
+    item({ id: 'soon', date: '2026-12-22' }),
+    item({ id: 'over', date: '2026-12-01' }),
+  ];
+  assert.deepEqual(dueForNotification(items, TODAY, {}).map((i) => i.id), ['over', 'soon', 'later']);
+});

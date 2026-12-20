@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STORAGE_KEY,
+  UNREADABLE_KEY,
   createStore,
   exportData,
   mergeItems,
@@ -132,4 +133,73 @@ test('an anchor day that does not fit the date is reset to the date', () => {
   assert.equal(anchor('2027-03-15', 31), 15); // not a month end
   assert.equal(anchor('2027-02-28', 40), 28);
   assert.equal(anchor('2027-01-10', undefined), 10);
+});
+
+test('huge costs that round to Infinity are dropped', () => {
+  assert.equal(normalizeItem({ name: 'A', date: '2027-01-01', cost: 1e308 }).item.cost, null);
+  assert.equal(normalizeItem({ name: 'A', date: '2027-01-01', cost: -0.001 }).item.cost, null);
+  assert.equal(normalizeItem({ name: 'A', date: '2027-01-01', cost: 1e12 }).item.cost, 1e12);
+});
+
+test('an object without a version keeps its items when migrated', () => {
+  assert.equal(migrate({ items: [{ id: 'a', name: 'A', date: '2027-01-01' }] }).items.length, 1);
+});
+
+function fullStorage(initial = {}) {
+  // Like localStorage with no room left: every new value is refused.
+  const s = memoryStorage(initial);
+  s.setItem = () => {
+    throw new Error('QuotaExceededError');
+  };
+  return s;
+}
+
+test('unreadable saved data is copied before anything can save over it', () => {
+  const good = { id: 'a', name: 'A', date: '2027-01-01' };
+  for (const text of ['{not json', '42', '"text"', 'null', '{"version":1,"items":"oops"}', '{"items":{}}']) {
+    const storage = memoryStorage({ [STORAGE_KEY]: text });
+    storage.removeItem = (k) => delete storage.data[k];
+    const store = createStore(storage);
+    const back = store.read();
+    assert.equal(back.unreadable, true, text);
+    assert.deepEqual(back.items, []);
+    assert.equal(storage.data[UNREADABLE_KEY], text);
+    store.write({ items: [normalizeItem(good).item], meta: {} });
+    assert.equal(storage.data[UNREADABLE_KEY], text, 'the copy survives the next save');
+    assert.equal(store.unreadableCopy(), text);
+    store.discardUnreadable();
+    assert.equal(store.unreadableCopy(), null);
+  }
+});
+
+test('items that fail to load, or data from a newer version, are also kept', () => {
+  const good = { id: 'a', name: 'A', date: '2027-01-01' };
+  const partial = JSON.stringify({ version: 1, items: [good, { id: 'b', name: 'B', date: '2027-02-30' }], meta: {} });
+  const s1 = memoryStorage({ [STORAGE_KEY]: partial });
+  const r1 = createStore(s1).read();
+  assert.equal(r1.items.length, 1);
+  assert.equal(r1.unreadable, true);
+  assert.equal(s1.data[UNREADABLE_KEY], partial);
+
+  const newer = JSON.stringify({ version: 2, items: [good], meta: {} });
+  const s2 = memoryStorage({ [STORAGE_KEY]: newer });
+  assert.equal(createStore(s2).read().unreadable, true);
+  assert.equal(s2.data[UNREADABLE_KEY], newer);
+
+  const fine = JSON.stringify({ version: 1, items: [good], meta: {} });
+  const s3 = memoryStorage({ [STORAGE_KEY]: fine, [UNREADABLE_KEY]: 'an older copy' });
+  const store3 = createStore(s3);
+  assert.equal(store3.read().unreadable, undefined);
+  assert.equal(store3.unreadableCopy(), 'an older copy', 'an earlier copy stays until it is deleted');
+});
+
+test('with no room for the copy, saving is refused until the copy is released', () => {
+  const storage = fullStorage({ [STORAGE_KEY]: '{broken' });
+  const store = createStore(storage);
+  assert.equal(store.read().unreadable, true);
+  assert.equal(store.unreadableCopy(), '{broken');
+  assert.throws(() => store.write({ items: [], meta: {} }), /not been kept/);
+  assert.equal(storage.data[STORAGE_KEY], '{broken');
+  store.release();
+  assert.throws(() => store.write({ items: [], meta: {} }), /Quota/); // now only the full storage refuses
 });

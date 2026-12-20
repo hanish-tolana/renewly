@@ -21,7 +21,7 @@ import {
   templateDraft,
   yearlyCost,
 } from './items.js';
-import { STORAGE_KEY, createStore, exportData, mergeItems, normalizeItem, validateImport } from './store.js';
+import { STORAGE_KEY, UNREADABLE_KEY, createStore, exportData, mergeItems, normalizeItem, validateImport } from './store.js';
 import { compactCountdown, dateAtX, ringFraction, ringTone, timelineLayout } from './view.js';
 
 initFx();
@@ -43,6 +43,7 @@ const ICONS = {
   bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
   auto: '<path d="M20 11.5A8 8 0 0 0 6 6.3L4 8.5M4 4v4.5h4.5"/><path d="M4 12.5a8 8 0 0 0 14 5.2l2-2.2M20 20v-4.5h-4.5"/>',
   money: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>',
+  warn: '<path d="M12 3l9.5 17h-19L12 3z"/><path d="M12 10v4M12 17.5h.01"/>',
   // categories
   id: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M15 10h3M15 13.5h3"/>',
   shield: '<path d="M12 3l7 3v5.2c0 4.4-3 8.1-7 9.8-4-1.7-7-5.4-7-9.8V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
@@ -137,6 +138,10 @@ function load() {
   const data = store.read();
   state.items = data.items;
   state.meta = data.meta;
+  if (data.unreadable) {
+    capsule.show('Some saved data could not be read. A copy is kept: see the message at the top.', { tone: 'warn', duration: 8000 });
+  }
+  showRecovery();
   const rolled = rollForward(state.items, todayLocal());
   if (rolled.changed) {
     state.items = rolled.items;
@@ -149,7 +154,8 @@ function save() {
     store.write(state);
     return true;
   } catch {
-    capsule.show('Could not save. Browser storage may be full or blocked.', { tone: 'danger', duration: 6000 });
+    // After the caller's own message ("… added"), which would otherwise replace this one straight away.
+    setTimeout(() => capsule.show('Could not save. Browser storage may be full or blocked.', { tone: 'danger', duration: 6000 }));
     return false;
   }
 }
@@ -371,18 +377,21 @@ function renderSummary(today) {
   countUp($('#t-soon'), s.next30, int);
   countUp($('#t-total'), s.total, int);
   const costs = Object.entries(s.yearly).sort((a, b) => b[1] - a[1]);
+  // A count-up keeps writing to its element until it ends, so other text goes into a fresh element.
   const costEl = $('#t-cost');
+  const fresh = (cur = '') => {
+    const el = h('span', { 'data-cur': cur });
+    costEl.replaceChildren(el);
+    return el;
+  };
   if (!costs.length) {
-    costEl.dataset.value = '0';
-    costEl.textContent = '–';
+    fresh().textContent = '–';
   } else if (costs.length === 1) {
     const [cur, amount] = costs[0];
-    if (costEl.dataset.cur !== cur) costEl.dataset.value = '0';
-    costEl.dataset.cur = cur;
-    countUp(costEl, amount, { format: (n) => formatMoney(n, cur, locale) });
+    const el = costEl.firstElementChild?.dataset.cur === cur ? costEl.firstElementChild : fresh(cur);
+    countUp(el, amount, { format: (n) => formatMoney(n, cur, locale) });
   } else {
-    costEl.dataset.cur = '';
-    costEl.textContent = costs.map(([cur, amount]) => formatMoney(amount, cur, locale)).join(' + ');
+    fresh().textContent = costs.map(([cur, amount]) => formatMoney(amount, cur, locale)).join(' + ');
   }
   document.querySelector('.tile-overdue').classList.toggle('alert', s.overdue > 0);
   document.querySelector('.tile-soon').classList.toggle('alert', s.next30 > 0);
@@ -1102,15 +1111,9 @@ function applyRenewal(item, newDate) {
   const renewed = markRenewed(item, todayLocal(), newDate);
   replaceItem(renewed);
   haptic(10);
-  capsule.show(`${item.name} renewed: next ${formatDate(renewed.date, locale)}`, {
-    tone: 'ok',
-    action: {
-      label: 'Undo',
-      onClick: () => {
-        replaceItem(before);
-        jumpTo(before.id);
-      },
-    },
+  offerUndo(`${item.name} renewed: next ${formatDate(renewed.date, locale)}`, { tone: 'ok' }, () => {
+    replaceItem(before);
+    jumpTo(before.id);
   });
   jumpTo(item.id);
 }
@@ -1132,18 +1135,11 @@ function deleteItem(id) {
   render();
   const next = nextId && $(`#list .item[data-id="${CSS.escape(nextId)}"] .item-actions button`);
   (next || $('#add-btn')).focus({ preventScroll: true });
-  capsule.show(`${removed.name} deleted`, {
-    tone: 'info',
-    duration: 6000,
-    action: {
-      label: 'Undo',
-      onClick: () => {
-        state.items.splice(Math.min(idx, state.items.length), 0, removed);
-        save();
-        render();
-        jumpTo(removed.id);
-      },
-    },
+  offerUndo(`${removed.name} deleted`, { tone: 'info', duration: 6000 }, () => {
+    state.items.splice(Math.min(idx, state.items.length), 0, removed);
+    save();
+    render();
+    jumpTo(removed.id);
   });
 }
 
@@ -1235,6 +1231,76 @@ $('#import-file').addEventListener('change', async (e) => {
   if (errors.length) counts.push(`${errors.length} skipped`);
   capsule.show(`Backup restored: ${counts.join(', ')}`, { tone: 'ok', duration: 5000 });
 });
+
+// ---------------------------------------------------------------- saved data that could not be read
+
+// The message is built here, not in index.html, so a page from an older cached copy never lacks it.
+let recover = null;
+let copyDownloaded = false;
+
+function showRecovery() {
+  const copy = store.unreadableCopy();
+  if (!copy) {
+    recover?.el.remove();
+    recover = null;
+    return;
+  }
+  if (!recover) {
+    const text = h('span');
+    const get = h('button', { type: 'button', class: 'btn sm', text: 'Download the copy' });
+    const del = h('button', { type: 'button', class: 'btn sm plain', text: 'Delete the copy' });
+    get.addEventListener('click', downloadCopy);
+    del.addEventListener('click', deleteCopy);
+    const el = h('div', { class: 'banner glass', role: 'status' }, svgIcon('warn'), h('div', {}, text, h('div', { class: 'row' }, get, del)));
+    $('#storage-warning').after(el);
+    recover = { el, text, del };
+  }
+  recover.text.textContent =
+    'Some data saved in this browser could not be read, so items may be missing from your list. A copy of it is kept here.' +
+    (store.canSave() ? '' : ' There is no room to keep it, so changes are not saved until you download it.');
+  recover.del.hidden = !copyDownloaded; // deleting is offered once the user has the file
+}
+
+function downloadCopy() {
+  const copy = store.unreadableCopy();
+  if (!copy) return;
+  download(`renewly-unreadable-data-${todayLocal()}.json`, copy, 'application/json');
+  copyDownloaded = true;
+  store.release();
+  showRecovery();
+  capsule.show('Copy downloaded. Restore from backup brings back any items in it that can be read.', { tone: 'ok', duration: 6000 });
+}
+
+function deleteCopy() {
+  const copy = store.unreadableCopy();
+  store.discardUnreadable();
+  showRecovery();
+  $('#add-btn').focus({ preventScroll: true });
+  offerUndo('Copy deleted', { tone: 'info', duration: 6000 }, () => {
+    store.keepUnreadable(copy);
+    showRecovery();
+  });
+}
+
+// ---------------------------------------------------------------- undo
+
+// The capsule's Undo button is last in the tab order and hides after a few seconds, so Ctrl+Z (⌘Z) undoes too.
+// Undo offered in the status capsule. fx.js runs it on Ctrl+Z / Cmd+Z too (not while typing or under an open
+// dialog) and makes the button unreachable once the capsule hides, so an expired undo can't run.
+function offerUndo(text, options, onUndo) {
+  let used = false;
+  capsule.show(text, {
+    ...options,
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        if (used) return;
+        used = true;
+        onUndo();
+      },
+    },
+  });
+}
 
 // ---------------------------------------------------------------- notifications
 
@@ -1383,6 +1449,7 @@ function init() {
 
   // Another tab changed the data.
   window.addEventListener('storage', (e) => {
+    if (e.key === UNREADABLE_KEY) showRecovery();
     if (e.key !== STORAGE_KEY) return;
     load();
     render();

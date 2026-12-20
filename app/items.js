@@ -192,14 +192,18 @@ export function rollForward(items, today) {
   return { items: out, changed };
 }
 
-/** Items that should trigger a reminder today: inside a reminder window and not yet notified today. */
+/**
+ * Items that should trigger a reminder today: inside a reminder window and not yet notified today.
+ * Most urgent first, so a capped number of notifications shows the ones that matter.
+ */
 export function dueForNotification(items, today, lastNotified = {}) {
-  return items.filter((item) => {
+  const due = items.filter((item) => {
     if (lastNotified[item.id] === today) return false;
     if (!Array.isArray(item.remindBefore) || !item.remindBefore.length) return false; // the user chose no reminders
     const { days } = itemStatus(item, today);
     return days <= reminderWindow(item);
   });
+  return sortByUrgency(due, today).map(({ item }) => item);
 }
 
 export function matchesFilter(item, query, category) {

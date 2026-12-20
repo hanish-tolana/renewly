@@ -46,7 +46,8 @@ The desktop apps are not code-signed yet, so your computer will warn you the fir
 - **Subscriptions that renew by themselves** roll forward on their own. Things you renew by hand stay overdue until you click **Mark renewed**.
 - **Know what you spend.** Add a cost and Renewly shows the yearly total of your recurring items, per currency.
 - **Quick start templates** for common items, plus search and a category filter.
-- **Delete with Undo.** Deleting or renewing an item shows a small message with an **Undo** button.
+- **Delete with Undo.** Deleting or renewing an item shows a small message with an **Undo** button. With a keyboard, press
+  **Ctrl+Z** (**⌘Z** on a Mac) while it shows.
 - **Backup and restore** as a JSON file, to move your list to another device or browser.
 - **Glass design** in light and dark mode, with liquid glass on the floating controls. It respects *Reduce motion*
   and is built to work with a keyboard and screen readers.
@@ -76,7 +77,8 @@ Everything you enter is saved only in your browser's local storage, on your devi
 no analytics and no trackers, and it makes no network requests apart from loading its own files. Notes you write on an item are
 included in the calendar file when you export it, so leave secrets out of notes you plan to put in a shared calendar.
 
-Clearing your browser data deletes your list, so download a backup now and then.
+Clearing your browser data deletes your list, so download a backup now and then. If the list saved in your browser
+ever can't be read, Renewly keeps a copy of it and offers it as a download, instead of saving over it.
 
 ## Run it locally
 
