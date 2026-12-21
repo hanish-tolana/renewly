@@ -93,7 +93,56 @@ export function templateDraft(key, today) {
     cost: null,
     currency: null,
     notes: '',
+    url: '',
+    split: 1,
+    trial: false,
   };
+}
+
+// --- status, sharing and trials ----------------------------------------------
+
+export const MAX_SPLIT = 20;
+export const MAX_HISTORY = 60;
+export const MAX_CHARGES = 36;
+export const MAX_DOCS = 20;
+
+export const isCancelled = (item) => item.status === 'cancelled';
+
+/** Items that still count: everything that is not cancelled. */
+export function activeItems(items) {
+  return items.filter((i) => !isCancelled(i));
+}
+
+/** Cost per period that is yours: the full cost split between the people who share it. */
+export function yourShare(item) {
+  if (typeof item.cost !== 'number' || !(item.cost > 0)) return 0;
+  const n = Number.isInteger(item.split) && item.split > 1 ? item.split : 1;
+  return Math.round((item.cost / n) * 100) / 100;
+}
+
+/** A free trial: the item's date is the day the trial ends and the cost is what it will charge after that. */
+export const isTrial = (item) => item.trial === true && isRecurring(item.repeat);
+
+/** Marks a recurring item cancelled. It keeps its cost, so the money view can show what cancelling saves. */
+export function cancelItem(item, today) {
+  return { ...item, status: 'cancelled', cancelledOn: today, autoRenew: false, trial: false, updatedAt: Date.now() };
+}
+
+/** Brings a cancelled item back. Its next date is the first occurrence after today. */
+export function reactivateItem(item, today) {
+  const out = { ...item, status: 'active', cancelledOn: null, updatedAt: Date.now() };
+  if (isRecurring(out.repeat) && out.date < today) out.date = nextOnOrAfter(out.date, out.repeat, today, out.anchorDay);
+  return out;
+}
+
+/** Appends a price point when the price changed (the first point is the price itself). */
+export function recordPrice(item, today, source = 'edit') {
+  if (typeof item.cost !== 'number' || !(item.cost > 0)) return item;
+  const history = Array.isArray(item.history) ? item.history : [];
+  const last = history[history.length - 1];
+  if (last && last.cost === item.cost && last.currency === item.currency) return item;
+  const entry = { date: today, cost: item.cost, currency: item.currency, source };
+  return { ...item, history: [...history, entry].slice(-MAX_HISTORY) };
 }
 
 /** Largest reminder window for an item, used to decide when it becomes "due soon". */
@@ -151,7 +200,8 @@ export function yearlyCostByCurrency(items) {
   return totals;
 }
 
-export function summarize(items, today) {
+export function summarize(allItems, today) {
+  const items = activeItems(allItems);
   let overdue = 0;
   let next30 = 0;
   for (const item of items) {
@@ -178,14 +228,19 @@ export function markRenewed(item, today, newDate) {
   return { ...item, date: next, updatedAt: now };
 }
 
-/** Auto-renewing items whose stored date is in the past get their stored date moved forward. */
+/**
+ * Auto-renewing items whose stored date is in the past get their stored date moved forward.
+ * A free trial whose end date has passed becomes a paid item.
+ */
 export function rollForward(items, today) {
   let changed = false;
   const out = items.map((item) => {
+    if (isCancelled(item)) return item;
     const eff = effectiveDate(item, today);
-    if (eff !== item.date) {
+    const trialOver = isTrial(item) && item.date < today;
+    if (eff !== item.date || trialOver) {
       changed = true;
-      return { ...item, date: eff };
+      return { ...item, date: eff, trial: trialOver ? false : item.trial };
     }
     return item;
   });
@@ -197,7 +252,7 @@ export function rollForward(items, today) {
  * Most urgent first, so a capped number of notifications shows the ones that matter.
  */
 export function dueForNotification(items, today, lastNotified = {}) {
-  const due = items.filter((item) => {
+  const due = activeItems(items).filter((item) => {
     if (lastNotified[item.id] === today) return false;
     if (!Array.isArray(item.remindBefore) || !item.remindBefore.length) return false; // the user chose no reminders
     const { days } = itemStatus(item, today);
@@ -206,8 +261,14 @@ export function dueForNotification(items, today, lastNotified = {}) {
   return sortByUrgency(due, today).map(({ item }) => item);
 }
 
+/** 'cancelled' shows only cancelled items; every other category hides them. */
 export function matchesFilter(item, query, category) {
-  if (category && category !== 'all' && item.category !== category) return false;
+  if (category === 'cancelled') {
+    if (!isCancelled(item)) return false;
+  } else {
+    if (isCancelled(item)) return false;
+    if (category && category !== 'all' && item.category !== category) return false;
+  }
   if (!query) return true;
   const q = query.trim().toLowerCase();
   return [item.name, item.category, item.notes].some((s) => (s || '').toLowerCase().includes(q));

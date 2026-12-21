@@ -1,8 +1,8 @@
 {
   "name": "renewly",
   "productName": "Renewly",
-  "version": "1.0.4",
-  "description": "A private, offline tracker for passports, insurance, warranties, subscriptions and anything else that expires or renews. Calendar reminders, no account, no server.",
+  "version": "1.1.0",
+  "description": "A private, offline tracker for passports, insurance, warranties and subscriptions: what is coming, what it all costs, which prices went up, subscriptions found in a bank statement, and documents locked with a passphrase. Calendar reminders, no account, no server.",
   "type": "module",
   "main": "desktop/main.cjs",
   "author": "hanish-tolana",

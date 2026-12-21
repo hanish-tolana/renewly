@@ -5,14 +5,22 @@ import {
   CATEGORIES,
   COMMON_CURRENCIES,
   DEFAULT_REMINDERS,
+  MAX_DOCS,
+  MAX_SPLIT,
   REMINDER_PRESETS,
   TEMPLATES,
+  activeItems,
+  cancelItem,
   currencyForLocale,
   dueForNotification,
   formatMoney,
+  isCancelled,
+  isTrial,
   markRenewed,
   matchesFilter,
   optionToRepeat,
+  reactivateItem,
+  recordPrice,
   reminderWindow,
   repeatLabel,
   rollForward,
@@ -20,8 +28,12 @@ import {
   summarize,
   templateDraft,
   yearlyCost,
+  yourShare,
 } from './items.js';
-import { STORAGE_KEY, UNREADABLE_KEY, createStore, exportData, mergeItems, normalizeItem, validateImport } from './store.js';
+import { cleanRates, findDuplicates, monthlySchedule, priceChanges, savings, spendSummary, spendingReport, trialsEnding, upcomingCharges, yearlyShare } from './money.js';
+import { MAX_STATEMENT_BYTES, analyzeStatement, applyGroup, draftFromGroup } from './statement.js';
+import { STORAGE_KEY, UNREADABLE_KEY, cleanUrl, createStore, exportData, mergeItems, newId, normalizeItem, validateImport } from './store.js';
+import { MAX_DOC_BYTES, acceptedType, allFiles, createVault, decryptBytes, deleteFile, encryptBytes, formatBytes, getFile, passphraseProblem, putFile, unlockVault } from './vault.js';
 import { compactCountdown, dateAtX, ringFraction, ringTone, timelineLayout } from './view.js';
 
 initFx();
@@ -44,6 +56,20 @@ const ICONS = {
   auto: '<path d="M20 11.5A8 8 0 0 0 6 6.3L4 8.5M4 4v4.5h4.5"/><path d="M4 12.5a8 8 0 0 0 14 5.2l2-2.2M20 20v-4.5h-4.5"/>',
   money: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>',
   warn: '<path d="M12 3l9.5 17h-19L12 3z"/><path d="M12 10v4M12 17.5h.01"/>',
+  clip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10 16.8a1.6 1.6 0 0 1-2.3-2.3L15 7.2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/>',
+  users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.8a3 3 0 0 1 0 5.6M18.3 14.9c1.6.6 2.6 2 3 4.1"/>',
+  gift: '<rect x="3.5" y="8" width="17" height="4" rx="1.2"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-2-3.5-5.5-3.5-5.5-1.5S9.5 8 12 8zm0 0c2-3.5 5.5-3.5 5.5-1.5S14.5 8 12 8z"/>',
+  cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  undo: '<path d="M4 10h10a5 5 0 0 1 0 10h-3"/><path d="M8 6l-4 4 4 4"/>',
+  chart: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/>',
+  up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+  file: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5l-5-5z"/><path d="M14 3.5v5h5"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.5-4.5-6 6-2.5-2.5-4 4"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   // categories
   id: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M15 10h3M15 13.5h3"/>',
   shield: '<path d="M12 3l7 3v5.2c0 4.4-3 8.1-7 9.8-4-1.7-7-5.4-7-9.8V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
@@ -194,16 +220,21 @@ function reminderSummary(list) {
   return `${nums.slice(0, -1).join(', ')} & ${nums.at(-1)} days before`;
 }
 
-function stateLabel(st) {
+function stateLabel(st, item) {
+  if (item && isCancelled(item)) return 'Cancelled';
   if (st.state === 'overdue') return 'Overdue';
   if (st.state === 'soon') return st.days === 0 ? 'Due today' : 'Due soon';
   return 'Upcoming';
 }
 
 function verbFor(item) {
+  if (isTrial(item)) return 'Trial ends';
   if (!isRecurring(item.repeat)) return 'Expires';
   return item.autoRenew ? 'Renews' : 'Due';
 }
+
+const money = (n, cur) => formatMoney(n, cur || defaultCurrency(), locale);
+const monthYear = (d) => formatDate(d, locale, { month: 'short', year: 'numeric' });
 
 const longDate = (d) => formatDate(d, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -288,16 +319,24 @@ function flushRings() {
 
 function tagsFor(item) {
   const tags = [h('span', { class: 'tag' }, svgIcon(catOf(item.category).icon), item.category)];
-  tags.push(h('span', { class: 'tag' }, svgIcon(item.autoRenew && isRecurring(item.repeat) ? 'auto' : 'repeat'), item.autoRenew && isRecurring(item.repeat) ? `${repeatLabel(item.repeat)}, automatic` : repeatLabel(item.repeat)));
+  const auto = item.autoRenew && isRecurring(item.repeat);
+  if (!isCancelled(item)) tags.push(h('span', { class: 'tag' }, svgIcon(auto ? 'auto' : 'repeat'), auto ? `${repeatLabel(item.repeat)}, automatic` : repeatLabel(item.repeat)));
   if (typeof item.cost === 'number' && item.cost > 0) {
     const cur = item.currency || defaultCurrency();
     const per = yearlyCost(item);
-    const text = per && periodSuffix(item.repeat) ? `${formatMoney(item.cost, cur, locale)}${periodSuffix(item.repeat)}` : formatMoney(item.cost, cur, locale);
-    tags.push(h('span', { class: 'tag' }, svgIcon('money'), text));
+    const text = per && periodSuffix(item.repeat) ? `${money(item.cost, cur)}${periodSuffix(item.repeat)}` : money(item.cost, cur);
+    if (isCancelled(item) && per) tags.push(h('span', { class: 'tag ok' }, svgIcon('money'), `Saves ${money(yearlyShare(item), cur)} / year`));
+    else tags.push(h('span', { class: 'tag' }, svgIcon('money'), text));
+    if (item.split > 1) tags.push(h('span', { class: 'tag', title: `${item.split} people share the cost` }, svgIcon('users'), `Your share ${money(yourShare(item), cur)}`));
+    const change = priceChanges([item])[0];
+    if (change) tags.push(h('span', { class: `tag ${change.up ? 'warn' : 'ok'}`, title: `Was ${money(change.from, cur)} before ${monthYear(change.since)}` }, svgIcon('up'), `${change.up ? '+' : ''}${change.pct}% since ${monthYear(change.since)}`));
   }
-  if (item.remindBefore.length) {
+  if (isTrial(item)) tags.push(h('span', { class: 'tag accent' }, svgIcon('gift'), 'Free trial'));
+  if (item.remindBefore.length && !isCancelled(item)) {
     tags.push(h('span', { class: 'tag', title: `Reminders: ${item.remindBefore.map(reminderLabel).join(', ')} before` }, svgIcon('bell'), item.remindBefore.map(reminderLabel).join(', ')));
   }
+  if (item.docs?.length) tags.push(h('button', { type: 'button', class: 'tag tag-btn', 'data-action': 'docs', 'aria-label': `${item.docs.length} ${item.docs.length === 1 ? 'document' : 'documents'} attached to ${item.name}` }, svgIcon('clip'), `${item.docs.length} ${item.docs.length === 1 ? 'document' : 'documents'}`));
+  if (item.url) tags.push(h('a', { class: 'tag tag-btn', href: item.url, target: '_blank', rel: 'noopener noreferrer', title: item.url }, svgIcon('link'), 'Manage'));
   return h('div', { class: 'tags' }, tags);
 }
 
@@ -338,6 +377,7 @@ function renderNextUp(sorted) {
     actions.push(h('span', { class: 'auto-note' }, svgIcon('auto'), 'Renews automatically'));
   }
   actions.push(h('button', { type: 'button', class: 'btn liquid', 'data-action': 'ics', 'aria-label': `Add ${item.name} to calendar` }, svgIcon('calendar'), 'Calendar'));
+  actions.push(h('button', { type: 'button', class: 'btn plain', 'data-action': 'docs', 'aria-label': `Documents for ${item.name}` }, svgIcon('clip'), 'Documents'));
   actions.push(h('button', { type: 'button', class: 'btn plain', 'data-action': 'edit', 'aria-label': `Edit ${item.name}` }, 'Edit'));
 
   const thenEl = then.length
@@ -358,7 +398,7 @@ function renderNextUp(sorted) {
     h(
       'div',
       { class: 'nu-main' },
-      h('div', { class: 'nu-top' }, h('p', { class: 'eyebrow', text: 'Next up' }), h('span', { class: `chip ${tone}`, text: stateLabel(status) })),
+      h('div', { class: 'nu-top' }, h('p', { class: 'eyebrow', text: 'Next up' }), h('span', { class: `chip ${tone}`, text: stateLabel(status, item) })),
       h('h2', { class: 'nu-name', text: item.name }),
       h('p', { class: 'nu-when' }, h('strong', { text: countdownText(status.days, locale) }), ` · ${verbFor(item)} ${longDate(status.date)}`),
       tagsFor(item),
@@ -682,29 +722,42 @@ function setupTimeline() {
 const cardCache = new Map(); // id -> { sig, el }
 let firstListRender = true;
 
-function itemCard(item, status, enterIndex) {
-  const tone = ringTone(status.state);
+function itemCard(item, status, enterIndex, twin) {
+  const cancelled = isCancelled(item);
+  const tone = cancelled ? 'off' : ringTone(status.state);
   const actions = [];
-  if (canRenewByHand(item)) {
+  if (cancelled) {
+    actions.push(h('button', { type: 'button', class: 'btn act', 'data-action': 'reactivate', 'aria-label': `Bring ${item.name} back` }, svgIcon('undo', 2.2), 'Bring back'));
+  } else if (canRenewByHand(item)) {
     actions.push(h('button', { type: 'button', class: 'btn act', 'data-action': 'renew', 'aria-label': `Mark ${item.name} renewed` }, svgIcon('check', 2.4), 'Renewed'));
   } else {
     actions.push(h('span', { class: 'auto-note small' }, svgIcon('auto'), 'Automatic'));
   }
   actions.push(h('span', { class: 'spacer' }));
-  actions.push(actionBtn('ics', `Add ${item.name} to calendar`, 'calendar'));
+  if (!cancelled) actions.push(actionBtn('ics', `Add ${item.name} to calendar`, 'calendar'));
+  actions.push(actionBtn('docs', `Documents for ${item.name}`, 'clip'));
   actions.push(actionBtn('edit', `Edit ${item.name}`, 'edit'));
+  if (!cancelled && isRecurring(item.repeat)) actions.push(actionBtn('cancel', `Mark ${item.name} cancelled`, 'cancel'));
   actions.push(actionBtn('delete', `Delete ${item.name}`, 'trash', 'btn act plain icon danger'));
+
+  const when = cancelled
+    ? h('p', { class: 'item-when' }, item.cancelledOn ? `Cancelled ${formatDate(item.cancelledOn, locale)}` : 'Cancelled')
+    : h('p', { class: 'item-when' }, `${verbFor(item)} ${formatDate(status.date, locale)} · `, h('strong', { text: countdownText(status.days, locale) }));
+  const twinEl = twin
+    ? h('p', { class: 'item-twin' }, svgIcon('copy'), 'Looks like a duplicate of ', h('button', { type: 'button', class: 'link-btn', 'data-action': 'jump', 'data-target': twin.id, text: twin.name }), '.')
+    : null;
 
   const el = h(
     'article',
-    { class: `glass thin item tone-${tone}${enterIndex >= 0 ? ' enter' : ''}`, 'data-id': item.id, 'aria-label': item.name },
-    ring(item.id, item, status),
+    { class: `glass thin item tone-${tone}${cancelled ? ' cancelled' : ''}${enterIndex >= 0 ? ' enter' : ''}`, 'data-id': item.id, 'aria-label': item.name },
+    cancelled ? h('div', { class: 'ring-wrap off', role: 'img', 'aria-label': 'Cancelled' }, h('div', { class: 'ring-center' }, svgIcon('cancel'))) : ring(item.id, item, status),
     h(
       'div',
       { class: 'item-body' },
-      h('div', { class: 'item-top' }, h('h3', { class: 'item-name', text: item.name }), h('span', { class: `chip ${tone}`, text: stateLabel(status) })),
-      h('p', { class: 'item-when' }, `${verbFor(item)} ${formatDate(status.date, locale)} · `, h('strong', { text: countdownText(status.days, locale) })),
+      h('div', { class: 'item-top' }, h('h3', { class: 'item-name', text: item.name }), h('span', { class: `chip ${cancelled ? '' : tone}`, text: stateLabel(status, item) })),
+      when,
       tagsFor(item),
+      twinEl,
       item.notes ? h('p', { class: 'item-notes', text: item.notes }) : null,
     ),
     h('div', { class: 'item-actions' }, actions),
@@ -720,12 +773,18 @@ function renderList(visible) {
   const list = $('#list');
   const seen = new Set();
   let entering = 0;
+  const twins = new Map();
+  for (const d of findDuplicates(state.items)) {
+    if (!twins.has(d.a.id)) twins.set(d.a.id, d.b);
+    if (!twins.has(d.b.id)) twins.set(d.b.id, d.a);
+  }
   const els = visible.map(({ item, status }) => {
     seen.add(item.id);
-    const sig = JSON.stringify([item, status.date, status.days, status.state]);
+    const twin = twins.get(item.id);
+    const sig = JSON.stringify([item, status.date, status.days, status.state, twin?.id, twin?.name]);
     const cached = cardCache.get(item.id);
     if (cached && cached.sig === sig) return cached.el;
-    const el = itemCard(item, status, cached && !firstListRender ? -1 : entering++);
+    const el = itemCard(item, status, cached && !firstListRender ? -1 : entering++, twin);
     cardCache.set(item.id, { sig, el });
     return el;
   });
@@ -733,7 +792,7 @@ function renderList(visible) {
   firstListRender = false;
 
   if (!visible.length) {
-    const what = ui.query.trim() ? `Nothing matches "${ui.query.trim()}"` : 'Nothing in this category';
+    const what = ui.query.trim() ? `Nothing matches "${ui.query.trim()}"` : ui.cat === 'cancelled' ? 'Nothing cancelled' : 'Nothing in this category';
     els.push(
       h(
         'div',
@@ -752,11 +811,13 @@ const ui = { query: '', cat: 'all' };
 
 function renderCatChips() {
   const counts = new Map();
-  for (const i of state.items) counts.set(i.category, (counts.get(i.category) || 0) + 1);
-  if (ui.cat !== 'all' && !counts.has(ui.cat)) ui.cat = 'all';
+  const active = activeItems(state.items);
+  for (const i of active) counts.set(i.category, (counts.get(i.category) || 0) + 1);
+  const cancelled = state.items.length - active.length;
+  if (ui.cat === 'cancelled' ? !cancelled : ui.cat !== 'all' && !counts.has(ui.cat)) ui.cat = 'all';
   const cats = CATEGORIES.filter((c) => counts.has(c));
   const wrap = $('#cat-chips');
-  wrap.hidden = cats.length < 2;
+  wrap.hidden = cats.length < 2 && !cancelled;
   const chip = (value, label, n, iconName) =>
     h(
       'button',
@@ -765,7 +826,11 @@ function renderCatChips() {
       label,
       h('span', { class: 'n', text: String(n) }),
     );
-  wrap.replaceChildren(chip('all', 'All', state.items.length), ...cats.map((c) => chip(c, c, counts.get(c), catOf(c).icon)));
+  wrap.replaceChildren(
+    chip('all', 'All', active.length),
+    ...cats.map((c) => chip(c, c, counts.get(c), catOf(c).icon)),
+    ...(cancelled ? [chip('cancelled', 'Cancelled', cancelled, 'cancel')] : []),
+  );
 }
 
 // ---------------------------------------------------------------- render
@@ -773,12 +838,14 @@ function renderCatChips() {
 function render() {
   const today = todayLocal();
   const has = state.items.length > 0;
+  const active = activeItems(state.items);
   $('#empty').hidden = has;
-  $('#dash').hidden = !has;
-  $('#timeline').hidden = !has;
+  $('#dash').hidden = !active.length;
+  $('#timeline').hidden = !active.length;
+  $('#money').hidden = !has;
   $('#items-section').hidden = !has;
-  $('#ics-all').disabled = !has;
-  $('#ics-all-2').disabled = !has;
+  $('#ics-all').disabled = !active.length;
+  $('#ics-all-2').disabled = !active.length;
   $('#export-btn').disabled = !has;
 
   if (!has) {
@@ -789,16 +856,21 @@ function render() {
   }
 
   const sorted = sortByUrgency(state.items, today);
-  renderNextUp(sorted);
-  renderSummary(today);
-  renderTimeline(sorted, today);
+  const live = sorted.filter(({ item }) => !isCancelled(item));
+  if (live.length) {
+    renderNextUp(live);
+    renderSummary(today);
+    renderTimeline(live, today);
+  } else heroSig = '';
+  renderMoney(today);
   renderCatChips();
-  $('#items-count').textContent = String(state.items.length);
+  $('#items-count').textContent = String(active.length);
 
   const visible = sorted.filter(({ item }) => matchesFilter(item, ui.query, ui.cat));
   renderList(visible);
   const status = $('#list-status');
-  status.textContent = visible.length && visible.length !== state.items.length ? `Showing ${visible.length} of ${state.items.length} items.` : '';
+  const pool = ui.cat === 'cancelled' ? state.items.length - active.length : active.length;
+  status.textContent = visible.length && visible.length !== pool ? `Showing ${visible.length} of ${pool} items.` : '';
   flushRings();
 }
 
@@ -813,6 +885,8 @@ function jumpTo(id) {
   let card = $(`#list .item[data-id="${CSS.escape(id)}"]`);
   if (!card) {
     clearFilters();
+    const target = state.items.find((i) => i.id === id);
+    if (target && isCancelled(target)) ui.cat = 'cancelled';
     render();
     card = $(`#list .item[data-id="${CSS.escape(id)}"]`);
   }
@@ -911,7 +985,11 @@ function syncRepeatUI() {
   $('#custom-repeat').hidden = v !== 'custom';
   $('#f-interval').max = $('#f-unit').value === 'years' ? '50' : '120';
   $('#auto-wrap').hidden = v === 'none';
-  if (v === 'none') $('#f-auto').checked = false;
+  $('#trial-wrap').hidden = v === 'none';
+  if (v === 'none') {
+    $('#f-auto').checked = false;
+    $('#f-trial').checked = false;
+  }
 }
 
 function setRepeat(repeat) {
@@ -949,6 +1027,15 @@ function fillForm(draft) {
   $('#f-auto').checked = !!draft.autoRenew && isRecurring(draft.repeat);
   $('#f-cost').value = typeof draft.cost === 'number' ? String(draft.cost) : '';
   $('#f-currency').value = draft.currency || defaultCurrency();
+  $('#f-trial').checked = !!draft.trial && isRecurring(draft.repeat);
+  $('#f-split').value = String(draft.split > 1 ? draft.split : 1);
+  $('#f-url').value = draft.url || '';
+  const history = Array.isArray(draft.history) ? draft.history : [];
+  const hist = $('#f-history');
+  hist.hidden = history.length < 2;
+  if (history.length >= 2) {
+    hist.textContent = `Price history: ${history.map((p) => `${money(p.cost, p.currency)} from ${monthYear(p.date)}`).join(', then ')}.`;
+  }
   renderReminderChips(draft.remindBefore || DEFAULT_REMINDERS);
   $('#f-custom-rem').value = '';
   $('#f-notes').value = draft.notes || '';
@@ -1000,9 +1087,15 @@ function readForm() {
   if (!/^[A-Z]{3}$/.test(currency)) {
     return formError('Currency must be a 3-letter code such as USD, EUR or INR.', $('#f-currency'));
   }
+  const urlText = $('#f-url').value.trim();
+  const url = cleanUrl(urlText);
+  if (urlText && !url) return formError('The link must be a web address, such as https://example.com/account.', $('#f-url'));
+  const split = Math.round(Number($('#f-split').value || 1));
+  if (!(split >= 1 && split <= MAX_SPLIT)) return formError(`People sharing the cost must be between 1 and ${MAX_SPLIT}.`, $('#f-split'));
   const existing = state.items.find((i) => i.id === editingId);
   const anchorDay = existing && existing.date === date ? existing.anchorDay : parts(date).d;
   return {
+    ...(existing || {}),
     id: existing?.id,
     name,
     category: $('#f-category').value,
@@ -1010,8 +1103,11 @@ function readForm() {
     anchorDay,
     repeat,
     autoRenew: $('#f-auto').checked,
+    trial: $('#f-trial').checked,
     cost,
     currency,
+    split,
+    url,
     remindBefore: selectedReminders(),
     notes: $('#f-notes').value.trim(),
     createdAt: existing?.createdAt,
@@ -1023,8 +1119,9 @@ form.addEventListener('submit', (e) => {
   e.preventDefault();
   const raw = readForm();
   if (!raw) return;
-  const { item, error } = normalizeItem(raw, { defaultCurrency: defaultCurrency() });
-  if (!item) return formError(`Could not save: ${error}.`);
+  const normalized = normalizeItem(raw, { defaultCurrency: defaultCurrency() });
+  if (!normalized.item) return formError(`Could not save: ${normalized.error}.`);
+  const item = recordPrice(normalized.item, todayLocal());
   const wasEditing = !!editingId;
   const idx = state.items.findIndex((i) => i.id === item.id);
   if (idx >= 0) state.items[idx] = item;
@@ -1165,7 +1262,26 @@ function onItemAction(e) {
   if (action === 'edit') openItemDialog(item);
   else if (action === 'delete') deleteItem(item.id);
   else if (action === 'ics') exportCalendar([item], `${slug(item.name)}.ics`);
-  else if (action === 'renew') {
+  else if (action === 'docs') openDocs(item, btn);
+  else if (action === 'cancel') {
+    lastFocus = btn;
+    const before = { ...item };
+    replaceItem(cancelItem(item, todayLocal()));
+    haptic(10);
+    const saves = yearlyShare(item);
+    offerUndo(saves ? `${item.name} cancelled: saves ${money(saves, item.currency)} a year` : `${item.name} cancelled`, { tone: 'ok' }, () => {
+      replaceItem(before);
+      jumpTo(before.id);
+    });
+  } else if (action === 'reactivate') {
+    const before = { ...item };
+    replaceItem(reactivateItem(item, todayLocal()));
+    haptic(10);
+    jumpTo(item.id);
+    offerUndo(`${item.name} is back`, { tone: 'ok' }, () => {
+      replaceItem(before);
+    });
+  } else if (action === 'renew') {
     lastFocus = btn;
     if (isRecurring(item.repeat)) applyRenewal(item);
     else openRenewDialog(item);
@@ -1197,9 +1313,18 @@ function onTemplate(e) {
 
 // ---------------------------------------------------------------- backup
 
-$('#export-btn').addEventListener('click', () => {
-  download(`renewly-backup-${todayLocal()}.json`, exportData(state.items), 'application/json');
-  capsule.show('Backup downloaded. Keep it somewhere safe.', { tone: 'ok' });
+$('#export-btn').addEventListener('click', async () => {
+  let vault = null;
+  if (state.meta.vault) {
+    try {
+      vault = { ...state.meta.vault, files: await allFiles() };
+    } catch {
+      vault = { ...state.meta.vault, files: [] };
+    }
+  }
+  download(`renewly-backup-${todayLocal()}.json`, exportData(state.items, new Date(), vault), 'application/json');
+  const n = vault?.files.length || 0;
+  capsule.show(n ? `Backup downloaded with ${n} encrypted ${n === 1 ? 'document' : 'documents'}. Keep it somewhere safe.` : 'Backup downloaded. Keep it somewhere safe.', { tone: 'ok' });
 });
 
 const pickBackup = () => $('#import-file').click();
@@ -1212,25 +1337,46 @@ $('#import-file').addEventListener('change', async (e) => {
   if (!file) return;
   let data;
   try {
-    if (file.size > 5 * 1024 * 1024) throw new Error('too big');
+    if (file.size > 400 * 1024 * 1024) throw new Error('too big');
     data = JSON.parse(await file.text());
   } catch {
     capsule.show('That file could not be read. Choose a Renewly backup (.json).', { tone: 'danger', duration: 5000 });
     return;
   }
-  const { items, errors } = validateImport(data, { defaultCurrency: defaultCurrency() });
+  const { items, errors, vault } = validateImport(data, { defaultCurrency: defaultCurrency() });
   if (!items.length) {
     capsule.show(errors[0] || 'No items found in that file.', { tone: 'danger', duration: 5000 });
     return;
   }
   const result = mergeItems(state.items, items);
   state.items = rollForward(result.items, todayLocal()).items;
+  const docsNote = await restoreVault(vault);
   save();
   render();
   const counts = [`${result.added} added`, `${result.updated} updated`, `${result.unchanged} unchanged`];
   if (errors.length) counts.push(`${errors.length} skipped`);
-  capsule.show(`Backup restored: ${counts.join(', ')}`, { tone: 'ok', duration: 5000 });
+  capsule.show(`Backup restored: ${counts.join(', ')}${docsNote}`, { tone: 'ok', duration: 6000 });
 });
+
+/** Brings the documents in a backup into this browser's vault. Returns a short note for the status message. */
+async function restoreVault(vault) {
+  if (!vault || !vault.files.length) return '';
+  const mine = state.meta.vault;
+  if (mine && mine.salt !== vault.salt) return '. Its documents use a different passphrase, so they were skipped';
+  if (!mine) state.meta.vault = { salt: vault.salt, check: vault.check };
+  let n = 0;
+  try {
+    for (const f of vault.files) {
+      if (!(await getFile(f.id))) {
+        await putFile(f);
+        n += 1;
+      }
+    }
+  } catch {
+    return `. ${n} documents restored, then the vault could not be written`;
+  }
+  return n ? `, ${n} ${n === 1 ? 'document' : 'documents'} restored` : '';
+}
 
 // ---------------------------------------------------------------- saved data that could not be read
 
@@ -1376,6 +1522,665 @@ $('#notify-switch').addEventListener('change', async (e) => {
   }
 });
 
+// ---------------------------------------------------------------- money view
+
+const moneyUi = { per: 'month', sig: '' };
+/** The currency totals are shown in: the one chosen in the rates sheet, else the most used one. */
+function homeCurrency() {
+  if (typeof state.meta.home === 'string' && /^[A-Z]{3}$/.test(state.meta.home)) return state.meta.home;
+  const counts = new Map();
+  for (const i of state.items) if (typeof i.cost === 'number' && i.cost > 0) counts.set(i.currency, (counts.get(i.currency) || 0) + 1);
+  let best = null;
+  for (const [cur, n] of counts) if (!best || n > best[1]) best = [cur, n];
+  return best ? best[0] : defaultCurrency();
+}
+const currentRates = () => cleanRates(state.meta.rates, homeCurrency());
+/** Every currency that carries a cost, home first. */
+function currenciesInUse() {
+  const set = new Set([homeCurrency()]);
+  for (const i of state.items) if (typeof i.cost === 'number' && i.cost > 0) set.add(i.currency);
+  return [...set];
+}
+
+function moneyText(total, byCurrency, missing, home) {
+  // One figure in the home currency, plus whatever could not be converted.
+  const parts = [];
+  if (total || !missing.length) parts.push(money(total, home));
+  for (const cur of missing) parts.push(money(byCurrency[cur], cur));
+  return parts.join(' + ');
+}
+
+function renderMoney(today) {
+  const home = homeCurrency();
+  const rates = currentRates();
+  const opts = { home, rates };
+  const sum = spendSummary(state.items, { per: moneyUi.per, ...opts });
+  const saved = savings(state.items, opts);
+  const empty = !sum.count && !saved.count;
+  $('#money-empty').hidden = !empty;
+  $('#money-body').hidden = empty;
+  $('#rates-btn').hidden = currenciesInUse().length < 2;
+  if (empty) {
+    moneyUi.sig = '';
+    return;
+  }
+  const sig = JSON.stringify([moneyUi.per, home, rates, state.items.map((i) => [i.id, i.cost, i.currency, i.split, i.status, i.date, i.repeat, i.trial, i.autoRenew, i.history?.length, i.merchant])]);
+  if (sig === moneyUi.sig) return;
+  moneyUi.sig = sig;
+
+  // The headline figure.
+  const numEl = $('#money-num');
+  if (sum.complete) {
+    const fresh = h('span', {});
+    numEl.replaceChildren(fresh);
+    countUp(fresh, sum.total, { from: 0, duration: 900, format: (n) => money(n, home) });
+  } else numEl.textContent = moneyText(sum.total, sum.byCurrency, sum.missing, home);
+  const per = moneyUi.per === 'year' ? 'a year' : 'a month';
+  const bits = [`${per} for ${sum.count} ${sum.count === 1 ? 'item' : 'items'} that repeat`];
+  if (sum.shared && sum.complete) bits.push(`your share of ${money(sum.fullPrice, home)}`);
+  $('#money-sub').textContent = bits.join(' · ');
+  const missing = $('#money-missing');
+  missing.hidden = sum.complete;
+  if (!sum.complete) {
+    missing.replaceChildren(
+      `No rate for ${sum.missing.join(', ')} yet, so those are shown separately. `,
+      h('button', { type: 'button', class: 'link-btn', 'data-action': 'rates', text: 'Add exchange rates' }),
+      '.',
+    );
+  }
+
+  // Category bars.
+  $('#money-cats').replaceChildren(
+    ...sum.categories.map((c) => {
+      const bar = h('span', { class: 'money-bar' });
+      bar.style.setProperty('--f', String(Math.max(0.02, c.fraction)));
+      return h(
+        'div',
+        { class: `money-cat ${catOf(c.category).cls}`, role: 'listitem' },
+        h('span', { class: 'money-cat-icon' }, svgIcon(catOf(c.category).icon)),
+        h('span', { class: 'money-cat-name', text: c.category }),
+        h('span', { class: 'money-cat-amt', text: moneyText(c.total, c.byCurrency, c.missing, home) }),
+        bar,
+      );
+    }),
+  );
+
+  // Twelve months of expected spend.
+  const schedule = monthlySchedule(state.items, today, 12, opts);
+  $('#money-months').replaceChildren(
+    ...schedule.map((b, i) => {
+      const col = h('span', { class: 'money-month-bar' });
+      col.style.setProperty('--f', String(b.fraction));
+      const label = b.total ? `${formatDate(b.date, locale, { month: 'long', year: 'numeric' })}: ${moneyText(b.total, b.byCurrency, b.missing, home)} across ${b.items} ${b.items === 1 ? 'item' : 'items'}` : `${formatDate(b.date, locale, { month: 'long', year: 'numeric' })}: nothing expected`;
+      return h(
+        'div',
+        { class: `money-month${i === 0 ? ' now' : ''}`, role: 'listitem', title: label, 'aria-label': label },
+        h('span', { class: 'money-month-amt', text: b.total ? money(b.total, home) : '' }),
+        col,
+        h('span', { class: 'money-month-label', text: formatDate(b.date, locale, { month: 'short' }) }),
+      );
+    }),
+  );
+
+  // Facts: what is coming, what cancelling saved, prices that moved, trials ending, duplicates.
+  const facts = [];
+  const soon = upcomingCharges(state.items, today, 30, opts);
+  if (soon.count) {
+    facts.push(
+      fact(
+        'calendar',
+        `Next 30 days: ${moneyText(soon.total, soon.byCurrency, soon.missing, home)}`,
+        soon.count === 1 ? '1 charge that renews by itself' : `${soon.count} charges that renew by themselves`,
+        soon.list.slice(0, 4).map((c) => factRow(c.item, `${formatDate(c.date, locale, { day: 'numeric', month: 'short' })}${c.trial ? ' · trial ends' : ''}`, c.trial ? '' : money(c.amount, c.currency))),
+      ),
+    );
+  }
+  const changes = priceChanges(state.items).filter((c) => !isCancelled(c.item));
+  if (changes.length) {
+    facts.push(
+      fact(
+        'up',
+        `${changes.length} ${changes.length === 1 ? 'price changed' : 'prices changed'}`,
+        'since you started tracking',
+        changes.slice(0, 4).map((c) => factRow(c.item, `${money(c.from, c.item.currency)} to ${money(c.to, c.item.currency)}`, `${c.up ? '+' : ''}${c.pct}%`, c.up ? 'warn' : 'ok')),
+      ),
+    );
+  }
+  if (saved.count) {
+    facts.push(
+      fact(
+        'cancel',
+        `Saving ${moneyText(saved.total, saved.byCurrency, saved.missing, home)} a year`,
+        `from ${saved.count} cancelled ${saved.count === 1 ? 'item' : 'items'}`,
+        saved.list.slice(0, 4).map((s) => factRow(s.item, s.item.cancelledOn ? `cancelled ${monthYear(s.item.cancelledOn)}` : 'cancelled', money(s.yearly, s.currency))),
+        'ok',
+      ),
+    );
+  }
+  const trials = trialsEnding(state.items, today, 60);
+  if (trials.length) {
+    facts.push(
+      fact(
+        'gift',
+        `${trials.length} free ${trials.length === 1 ? 'trial ends' : 'trials end'} soon`,
+        'then the charges start',
+        trials.slice(0, 4).map((t) => factRow(t.item, t.days < 0 ? 'ended' : t.days === 0 ? 'ends today' : `ends ${countdownText(t.days, locale)}`, t.amount ? `${money(t.amount, t.currency)}${periodSuffix(t.item.repeat)}` : '')),
+        'warn',
+      ),
+    );
+  }
+  const twins = findDuplicates(state.items);
+  if (twins.length) {
+    facts.push(
+      fact(
+        'copy',
+        `${twins.length} possible ${twins.length === 1 ? 'duplicate' : 'duplicates'}`,
+        'the same thing may be tracked twice',
+        twins.slice(0, 4).map((d) => h('div', { class: 'fact-row' }, h('button', { type: 'button', class: 'link-btn', 'data-action': 'jump', 'data-target': d.a.id, text: d.a.name }), ' and ', h('button', { type: 'button', class: 'link-btn', 'data-action': 'jump', 'data-target': d.b.id, text: d.b.name }))),
+        'warn',
+      ),
+    );
+  }
+  $('#money-facts').replaceChildren(...facts);
+}
+
+function fact(icon, title, sub, rows, tone = '') {
+  return h('div', { class: `glass thin fact${tone ? ` ${tone}` : ''}` }, h('div', { class: 'fact-head' }, h('span', { class: 'fact-icon' }, svgIcon(icon)), h('div', {}, h('b', { class: 'fact-title', text: title }), h('span', { class: 'fact-sub small muted', text: sub }))), rows.length ? h('div', { class: 'fact-rows' }, rows) : null);
+}
+
+function factRow(item, when, amount, tone = '') {
+  return h(
+    'div',
+    { class: 'fact-row' },
+    h('button', { type: 'button', class: 'link-btn', 'data-action': 'jump', 'data-target': item.id, text: item.name }),
+    h('span', { class: 'fact-when small muted', text: when }),
+    amount ? h('span', { class: `fact-amt${tone ? ` ${tone}` : ''}`, text: amount }) : null,
+  );
+}
+
+// Exchange rates sheet.
+const ratesDialog = $('#rates-dialog');
+
+function openRates() {
+  lastFocus = document.activeElement;
+  const home = homeCurrency();
+  $('#rates-home').value = home;
+  renderRateFields(home);
+  $('#rates-error').hidden = true;
+  ratesDialog.returnValue = '';
+  ratesDialog.showModal();
+  $('#rates-home').focus();
+}
+
+function renderRateFields(home) {
+  const rates = cleanRates(state.meta.rates, home);
+  const others = currenciesInUse().filter((c) => c !== home);
+  $('#rates-list').replaceChildren(
+    ...others.map((cur) =>
+      h(
+        'label',
+        { class: 'field rate-field' },
+        h('span', {}, `1 ${cur} =`),
+        h('span', { class: 'rate-input' }, h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', 'data-cur': cur, value: rates[cur] ? String(rates[cur]) : '', placeholder: '0.00' }), h('span', { class: 'rate-home', text: home })),
+      ),
+    ),
+    ...(others.length ? [] : [h('p', { class: 'muted', text: 'Every item is in your home currency, so there is nothing to convert.' })]),
+  );
+}
+
+let moneySeg = null;
+
+function setupMoney() {
+  moneySeg = initSegmented($('#money-per'), (value) => {
+    moneyUi.per = value;
+    state.meta.moneyPer = value;
+    save();
+    renderMoney(todayLocal());
+  });
+  $('#money').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'jump') jumpTo(btn.dataset.target);
+    else if (btn.dataset.action === 'rates') openRates();
+  });
+  $('#rates-btn').addEventListener('click', openRates);
+  $('#report-btn').addEventListener('click', () => {
+    download(`renewly-spending-${todayLocal()}.csv`, spendingReport(state.items, todayLocal(), { home: homeCurrency(), rates: currentRates() }), 'text/csv;charset=utf-8');
+    capsule.show('Spending report downloaded: open it in any spreadsheet app', { tone: 'ok', duration: 4200 });
+  });
+  $('#rates-home').addEventListener('change', () => {
+    const home = $('#rates-home').value.trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(home)) renderRateFields(home);
+  });
+  $('#rates-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const home = $('#rates-home').value.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(home)) {
+      $('#rates-error').textContent = 'The home currency must be a 3-letter code such as USD, EUR or INR.';
+      $('#rates-error').hidden = false;
+      $('#rates-home').focus();
+      return;
+    }
+    const raw = {};
+    for (const input of $('#rates-list').querySelectorAll('input[data-cur]')) if (input.value.trim()) raw[input.dataset.cur] = input.value;
+    state.meta.home = home;
+    state.meta.rates = cleanRates({ ...(state.meta.rates || {}), ...raw }, home);
+    for (const input of $('#rates-list').querySelectorAll('input[data-cur]')) if (!input.value.trim()) delete state.meta.rates[input.dataset.cur];
+    save();
+    ratesDialog.close('saved');
+    moneyUi.sig = '';
+    render();
+    capsule.show('Rates saved', { tone: 'ok' });
+  });
+}
+
+// ---------------------------------------------------------------- statement import
+
+const stmtDialog = $('#stmt-dialog');
+let stmtResult = null;
+
+function openStatement() {
+  lastFocus = document.activeElement;
+  stmtResult = null;
+  $('#stmt-pick').hidden = false;
+  $('#stmt-results').hidden = true;
+  $('#stmt-back').hidden = true;
+  $('#stmt-add').hidden = true;
+  $('#stmt-error').hidden = true;
+  stmtDialog.returnValue = '';
+  stmtDialog.showModal();
+  $('#stmt-drop').focus();
+}
+
+function stmtError(message) {
+  const el = $('#stmt-error');
+  el.textContent = message;
+  el.hidden = false;
+}
+
+async function readStatement(file) {
+  $('#stmt-error').hidden = true;
+  if (!file) return;
+  if (file.size > MAX_STATEMENT_BYTES) return stmtError('That file is over 20 MB. Export a shorter period from your bank.');
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    return stmtError('That file could not be read.');
+  }
+  const result = analyzeStatement(text, { today: todayLocal(), locale, currency: homeCurrency(), items: state.items });
+  if (result.error) return stmtError(result.error);
+  if (!result.groups.length) {
+    return stmtError(`Read ${result.transactions} transactions from ${formatDate(result.from, locale)} to ${formatDate(result.to, locale)}, but nothing comes back on a monthly or yearly rhythm. A statement covering three months or more works best.`);
+  }
+  stmtResult = result;
+  renderStatementResults(result);
+}
+
+function renderStatementResults(result) {
+  const n = result.groups.length;
+  $('#stmt-summary').textContent = `Found ${n} recurring ${n === 1 ? 'charge' : 'charges'} in ${result.transactions} transactions from ${formatDate(result.from, locale)} to ${formatDate(result.to, locale)}.${result.skipped ? ` ${result.skipped} ${result.skipped === 1 ? 'row was' : 'rows were'} money in or could not be read.` : ''}`;
+  const list = $('#stmt-list');
+  list.replaceChildren(
+    ...result.groups.map((g, i) => {
+      const id = `stmt-${i}`;
+      const check = h('input', { type: 'checkbox', id, checked: !g.lapsed, 'data-index': String(i) });
+      const name = h('input', { type: 'text', value: g.match ? g.match.name : g.name, maxlength: 120, 'aria-label': 'Name', 'data-name': String(i) });
+      const cat = h('select', { 'aria-label': 'Category', 'data-cat': String(i) });
+      fillSelect(cat, CATEGORIES.map((c) => [c, c]));
+      cat.value = g.match ? g.match.category : g.category;
+      const badge = g.match
+        ? h('span', { class: 'chip accent', text: `Updates ${g.match.name}` })
+        : g.lapsed
+          ? h('span', { class: 'chip warn', text: `Not seen since ${monthYear(g.last)}` })
+          : g.confidence === 'low'
+            ? h('span', { class: 'chip', text: 'Maybe' })
+            : h('span', { class: 'chip ok', text: 'New' });
+      const price = `${money(g.amount, g.currency || homeCurrency())}${periodSuffix(g.period)}`;
+      const meta = [`${g.count} ${g.count === 1 ? 'charge' : 'charges'}`, `last ${formatDate(g.last, locale)}`, `next ${formatDate(g.next, locale)}`];
+      if (g.priceChanged) meta.push(`was ${money(Math.min(...g.amounts), g.currency || homeCurrency())}`);
+      return h(
+        'div',
+        { class: `glass thin stmt-row${g.lapsed ? ' lapsed' : ''}` },
+        h('label', { class: 'stmt-check', for: id }, check, h('span', { class: 'visually-hidden', text: `Add ${g.name}` })),
+        h('div', { class: 'stmt-main' }, h('div', { class: 'stmt-top' }, name, badge), h('p', { class: 'stmt-meta small muted' }, h('b', { text: price }), ` · ${meta.join(' · ')}`), cat),
+      );
+    }),
+  );
+  $('#stmt-pick').hidden = true;
+  $('#stmt-results').hidden = false;
+  $('#stmt-back').hidden = false;
+  $('#stmt-add').hidden = false;
+  updateStmtAdd();
+  list.querySelector('input[type="checkbox"]')?.focus();
+}
+
+function updateStmtAdd() {
+  const n = $('#stmt-list').querySelectorAll('input[type="checkbox"]:checked').length;
+  const btn = $('#stmt-add');
+  btn.disabled = !n;
+  btn.textContent = n ? `Add ${n} ${n === 1 ? 'item' : 'items'}` : 'Nothing selected';
+}
+
+function addFromStatement() {
+  if (!stmtResult) return;
+  const today = todayLocal();
+  let added = 0;
+  let updated = 0;
+  const list = $('#stmt-list');
+  for (const check of list.querySelectorAll('input[type="checkbox"]:checked')) {
+    const i = Number(check.dataset.index);
+    const g = stmtResult.groups[i];
+    const name = list.querySelector(`input[data-name="${i}"]`).value.trim() || g.name;
+    const category = list.querySelector(`select[data-cat="${i}"]`).value;
+    if (g.match && state.items.some((x) => x.id === g.match.id)) {
+      const current = state.items.find((x) => x.id === g.match.id);
+      const next = { ...applyGroup(current, g, today), name, category };
+      const { item } = normalizeItem(next, { defaultCurrency: defaultCurrency() });
+      if (item) {
+        state.items[state.items.indexOf(current)] = item;
+        updated += 1;
+      }
+    } else {
+      const draft = { ...draftFromGroup(g, { currency: homeCurrency() }), name, category };
+      const { item } = normalizeItem(draft, { defaultCurrency: defaultCurrency() });
+      if (item) {
+        state.items.push(item);
+        added += 1;
+      }
+    }
+  }
+  state.items = rollForward(state.items, today).items;
+  save();
+  stmtDialog.close('saved');
+  render();
+  haptic(10);
+  const parts = [];
+  if (added) parts.push(`${added} added`);
+  if (updated) parts.push(`${updated} updated`);
+  capsule.show(parts.length ? `From your statement: ${parts.join(', ')}` : 'Nothing added', { tone: 'ok', duration: 5000 });
+}
+
+function setupStatement() {
+  const drop = $('#stmt-drop');
+  const input = $('#stmt-file');
+  $('#stmt-btn').addEventListener('click', openStatement);
+  $('#stmt-empty').addEventListener('click', openStatement);
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    readStatement(file);
+  });
+  for (const type of ['dragenter', 'dragover']) {
+    drop.addEventListener(type, (e) => {
+      e.preventDefault();
+      drop.classList.add('over');
+    });
+  }
+  for (const type of ['dragleave', 'drop']) drop.addEventListener(type, () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    readStatement(e.dataTransfer?.files?.[0]);
+  });
+  $('#stmt-back').addEventListener('click', () => {
+    $('#stmt-pick').hidden = false;
+    $('#stmt-results').hidden = true;
+    $('#stmt-back').hidden = true;
+    $('#stmt-add').hidden = true;
+    drop.focus();
+  });
+  $('#stmt-list').addEventListener('change', (e) => {
+    if (e.target.type === 'checkbox') updateStmtAdd();
+  });
+  $('#stmt-add').addEventListener('click', addFromStatement);
+}
+
+// ---------------------------------------------------------------- documents vault
+
+const docsDialog = $('#docs-dialog');
+const vault = { key: null };
+let docsItemId = null;
+let previewUrl = null;
+
+const docsItem = () => state.items.find((i) => i.id === docsItemId);
+
+function openDocs(item, from) {
+  lastFocus = from || document.activeElement;
+  docsItemId = item.id;
+  $('#docs-title').textContent = `Documents: ${item.name}`;
+  $('#docs-error').hidden = true;
+  $('#vault-setup-error').hidden = true;
+  $('#vault-unlock-error').hidden = true;
+  for (const id of ['#vault-pass-1', '#vault-pass-2', '#vault-pass']) $(id).value = '';
+  closePreview();
+  docsDialog.returnValue = '';
+  showVaultState();
+  docsDialog.showModal();
+}
+
+function showVaultState() {
+  const settings = state.meta.vault;
+  const open = !!settings && !!vault.key;
+  $('#vault-setup').hidden = !!settings;
+  $('#vault-unlock').hidden = !settings || open;
+  $('#vault-open').hidden = !open;
+  if (open) renderDocs();
+  const focus = !settings ? '#vault-pass-1' : open ? '#doc-add' : '#vault-pass';
+  if (docsDialog.open) $(focus).focus();
+}
+
+function docsError(message) {
+  const el = $('#docs-error');
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function renderDocs() {
+  const item = docsItem();
+  const list = $('#docs-list');
+  const docs = item?.docs || [];
+  if (!docs.length) {
+    list.replaceChildren(h('p', { class: 'muted docs-empty', text: 'No documents yet. Attach the scan, the policy or the receipt that belongs to this item.' }));
+    return;
+  }
+  list.replaceChildren(
+    ...docs.map((d) =>
+      h(
+        'div',
+        { class: 'doc-row', 'data-doc': d.id },
+        h('span', { class: 'doc-icon' }, svgIcon(d.type.startsWith('image/') ? 'image' : 'file')),
+        h('div', { class: 'doc-main' }, h('b', { class: 'doc-name', text: d.name }), h('span', { class: 'small muted', text: `${formatBytes(d.size)} · added ${formatDate(todayLocalFrom(d.addedAt), locale)}` })),
+        h('div', { class: 'doc-actions' }, actionBtn('doc-open', `Open ${d.name}`, 'eye'), actionBtn('doc-save', `Download ${d.name}`, 'download'), actionBtn('doc-delete', `Delete ${d.name}`, 'trash', 'btn act plain icon danger')),
+      ),
+    ),
+  );
+}
+
+function todayLocalFrom(ms) {
+  return todayLocal(new Date(Number.isFinite(ms) ? ms : Date.now()));
+}
+
+function closePreview() {
+  const box = $('#doc-preview');
+  box.hidden = true;
+  box.replaceChildren();
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+}
+
+async function decryptedBlob(doc) {
+  const record = await getFile(doc.id);
+  if (!record) {
+    docsError('This file is not in this browser. Restore a backup that has it.');
+    return null;
+  }
+  const bytes = await decryptBytes(vault.key, record);
+  if (!bytes) {
+    docsError('This file could not be decrypted with the current passphrase.');
+    return null;
+  }
+  return new Blob([bytes], { type: doc.type || 'application/octet-stream' });
+}
+
+async function openDoc(doc) {
+  $('#docs-error').hidden = true;
+  const blob = await decryptedBlob(doc);
+  if (!blob) return;
+  closePreview();
+  const url = URL.createObjectURL(blob);
+  previewUrl = url;
+  const box = $('#doc-preview');
+  if (doc.type.startsWith('image/')) {
+    box.replaceChildren(h('img', { src: url, alt: doc.name }), h('button', { type: 'button', class: 'btn sm liquid doc-preview-close', 'data-action': 'preview-close', text: 'Close preview' }));
+    box.hidden = false;
+    return;
+  }
+  // A PDF opens in a new tab where the browser allows it; the desktop app and strict browsers get a download instead.
+  let win = null;
+  if (!document.documentElement.classList.contains('is-desktop')) win = window.open(url, '_blank', 'noopener');
+  if (!win) saveDoc(doc, blob);
+}
+
+function saveDoc(doc, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: doc.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function attachFile(file) {
+  const item = docsItem();
+  if (!item || !file || !vault.key) return;
+  $('#docs-error').hidden = true;
+  const type = acceptedType(file);
+  if (!type) return docsError('Only images and PDF files can be attached.');
+  if (file.size > MAX_DOC_BYTES) return docsError(`That file is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_DOC_BYTES)}.`);
+  if ((item.docs || []).length >= MAX_DOCS) return docsError(`An item can hold up to ${MAX_DOCS} documents.`);
+  try {
+    capsule.show('Encrypting…', { tone: 'info', sticky: true });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const record = await encryptBytes(vault.key, bytes);
+    const id = newId();
+    await putFile({ id, ...record });
+    const doc = { id, name: file.name.slice(0, 160) || 'document', type, size: file.size, addedAt: Date.now() };
+    const next = { ...item, docs: [...(item.docs || []), doc], updatedAt: Date.now() };
+    replaceItem(next);
+    renderDocs();
+    haptic(10);
+    capsule.show(`${doc.name} attached and encrypted`, { tone: 'ok' });
+  } catch {
+    capsule.hide();
+    docsError('The file could not be saved. The browser may be out of storage space.');
+  }
+}
+
+async function removeDoc(doc) {
+  const item = docsItem();
+  if (!item) return;
+  let record = null;
+  try {
+    record = await getFile(doc.id);
+    await deleteFile(doc.id);
+  } catch {
+    return docsError('The file could not be removed.');
+  }
+  replaceItem({ ...item, docs: item.docs.filter((d) => d.id !== doc.id), updatedAt: Date.now() });
+  closePreview();
+  renderDocs();
+  // The sheet is modal, so the undo lives inside it rather than in the capsule.
+  const undo = h(
+    'div',
+    { class: 'doc-undo' },
+    h('span', { text: `${doc.name} deleted.` }),
+    h('button', { type: 'button', class: 'link-btn', text: 'Undo' }),
+  );
+  undo.querySelector('button').addEventListener('click', async () => {
+    undo.remove();
+    const current = state.items.find((i) => i.id === item.id);
+    if (!current) return;
+    if (record) await putFile(record).catch(() => {});
+    replaceItem({ ...current, docs: [...(current.docs || []), doc], updatedAt: Date.now() });
+    if (docsDialog.open && docsItemId === item.id) renderDocs();
+  });
+  $('#docs-list').prepend(undo);
+  setTimeout(() => undo.remove(), 8000);
+}
+
+function setupDocs() {
+  $('#vault-setup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p1 = $('#vault-pass-1').value;
+    const p2 = $('#vault-pass-2').value;
+    const err = $('#vault-setup-error');
+    const problem = passphraseProblem(p1) || (p1 !== p2 ? 'The two passphrases differ.' : null);
+    if (problem) {
+      err.textContent = problem;
+      err.hidden = false;
+      $(p1 !== p2 && !passphraseProblem(p1) ? '#vault-pass-2' : '#vault-pass-1').focus();
+      return;
+    }
+    err.hidden = true;
+    const { settings, key } = await createVault(p1);
+    state.meta.vault = settings;
+    vault.key = key;
+    if (!save()) return;
+    $('#vault-pass-1').value = '';
+    $('#vault-pass-2').value = '';
+    showVaultState();
+    capsule.show('Vault created. Write the passphrase down: it cannot be recovered.', { tone: 'ok', duration: 7000 });
+  });
+
+  $('#vault-unlock').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#vault-unlock-error');
+    err.hidden = true;
+    const key = await unlockVault($('#vault-pass').value, state.meta.vault);
+    if (!key) {
+      err.textContent = 'That is not the passphrase for this vault.';
+      err.hidden = false;
+      $('#vault-pass').select();
+      return;
+    }
+    vault.key = key;
+    $('#vault-pass').value = '';
+    showVaultState();
+  });
+
+  $('#vault-lock-btn').addEventListener('click', () => {
+    vault.key = null;
+    closePreview();
+    showVaultState();
+    capsule.show('Documents locked', { tone: 'info' });
+  });
+
+  $('#doc-add').addEventListener('click', () => $('#doc-file').click());
+  $('#doc-file').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    attachFile(file);
+  });
+
+  $('#vault-open').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'preview-close') return closePreview();
+    const id = btn.closest('[data-doc]')?.dataset.doc;
+    const doc = docsItem()?.docs.find((d) => d.id === id);
+    if (!doc) return;
+    if (action === 'doc-open') openDoc(doc);
+    else if (action === 'doc-save') {
+      const blob = await decryptedBlob(doc);
+      if (blob) saveDoc(doc, blob);
+    } else if (action === 'doc-delete') removeDoc(doc);
+  });
+
+  docsDialog.addEventListener('close', closePreview);
+}
+
 // ---------------------------------------------------------------- wiring
 
 function scheduleMidnight() {
@@ -1419,7 +2224,7 @@ function init() {
     if (value !== 'none' && $('#f-category').value === 'Subscription') $('#f-auto').checked = true;
   });
 
-  [itemDialog, renewDialog].forEach(setupDialog);
+  [itemDialog, renewDialog, $('#stmt-dialog'), $('#rates-dialog'), $('#docs-dialog')].forEach(setupDialog);
 
   $('#add-btn').addEventListener('click', () => openItemDialog(null));
   $('#add-own').addEventListener('click', () => openItemDialog(null));
@@ -1439,13 +2244,17 @@ function init() {
   });
 
   const exportAll = () => {
-    if (!state.items.length) return;
-    exportCalendar(state.items, 'renewly-reminders.ics');
+    const live = activeItems(state.items);
+    if (!live.length) return;
+    exportCalendar(live, 'renewly-reminders.ics');
   };
   $('#ics-all').addEventListener('click', exportAll);
   $('#ics-all-2').addEventListener('click', exportAll);
 
   setupTimeline();
+  setupMoney();
+  setupStatement();
+  setupDocs();
 
   // Another tab changed the data.
   window.addEventListener('storage', (e) => {
@@ -1468,6 +2277,10 @@ function init() {
   });
 
   load();
+  if (state.meta.moneyPer === 'year') {
+    moneyUi.per = 'year';
+    moneySeg.select('year');
+  }
   render();
   updateNotifyUI();
   runNotifications();

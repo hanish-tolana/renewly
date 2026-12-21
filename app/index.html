@@ -10,7 +10,7 @@
     <title>Renewly: never miss a renewal or expiry date</title>
     <meta
       name="description"
-      content="A private, offline tracker for passports, insurance, warranties, subscriptions and anything else that expires or renews. Countdown rings, a 12-month timeline and calendar reminders. No account, nothing uploaded."
+      content="A private, offline tracker for passports, insurance, warranties and subscriptions. Countdown rings, a 12-month timeline, calendar reminders, what it all costs per month, subscriptions found in your bank statement, and encrypted copies of your documents. No account, nothing uploaded."
     />
     <meta name="theme-color" content="#06070b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)" />
@@ -61,7 +61,7 @@
       <header class="intro">
         <p class="eyebrow"><span class="dot live"></span> Private · Offline · Free</p>
         <h1 class="intro-title">Never miss a renewal <span class="shine-text">or expiry date.</span></h1>
-        <p class="intro-lead muted">Passports, insurance, warranties, subscriptions. See what is coming, and let your own calendar do the reminding.</p>
+        <p class="intro-lead muted">Passports, insurance, warranties, subscriptions. See what is coming, what it all costs each month, which prices went up, and let your own calendar do the reminding.</p>
       </header>
 
       <p class="banner glass" id="storage-warning" role="status" hidden>
@@ -86,6 +86,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             Add your own
           </button>
+          <button class="btn plain" id="stmt-empty" type="button">Find subscriptions in a bank statement</button>
           <button class="btn plain" id="restore-empty" type="button">Restore from a backup</button>
         </div>
       </section>
@@ -138,6 +139,48 @@
         </div>
       </section>
 
+      <section class="glass money" id="money" aria-labelledby="money-h" hidden>
+        <div class="money-head">
+          <div>
+            <p class="eyebrow">Money</p>
+            <h2 class="headline" id="money-h">What it all costs</h2>
+          </div>
+          <div class="segmented liquid money-seg" id="money-per" role="radiogroup" aria-label="Show amounts per month or per year">
+            <button type="button" role="radio" data-value="month" aria-selected="true">Per month</button>
+            <button type="button" role="radio" data-value="year">Per year</button>
+          </div>
+        </div>
+
+        <div class="money-empty" id="money-empty" hidden>
+          <p class="muted">Add a cost to an item, or let Renewly find your subscriptions in a bank or card statement. The file is read on this device and never uploaded.</p>
+        </div>
+
+        <div class="money-body" id="money-body">
+          <div class="money-grid">
+            <div class="money-total">
+              <b class="money-num" id="money-num">–</b>
+              <p class="money-sub muted" id="money-sub"></p>
+              <p class="small muted money-missing" id="money-missing" hidden></p>
+            </div>
+            <div class="money-cats" id="money-cats" role="list" aria-label="Spend by category"></div>
+          </div>
+          <div class="money-months-wrap">
+            <p class="label" id="months-label">The next 12 months</p>
+            <div class="money-months" id="money-months" role="list" aria-labelledby="months-label"></div>
+          </div>
+          <div class="money-facts" id="money-facts"></div>
+        </div>
+
+        <div class="row money-actions">
+          <button class="btn" id="stmt-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19.5h14" /></svg>
+            Import a bank statement
+          </button>
+          <button class="btn" id="report-btn" type="button">Spending report (CSV)</button>
+          <button class="btn plain" id="rates-btn" type="button" hidden>Exchange rates</button>
+        </div>
+      </section>
+
       <section class="items-section" id="items-section" aria-labelledby="items-h" hidden>
         <div class="items-head">
           <h2 class="headline" id="items-h">All items <span class="count" id="items-count"></span></h2>
@@ -182,7 +225,7 @@
           <h2 class="headline" id="backup-h">Backup and other devices</h2>
           <p class="muted">
             Your items are saved only in this browser on this device. Download a backup now and then, and restore it here or on another
-            device. Items already in the list are kept; newer copies win.
+            device. Items already in the list are kept; newer copies win. Attached documents travel in the backup, still encrypted.
           </p>
           <div class="row">
             <button class="btn" id="export-btn" type="button" disabled>Download backup</button>
@@ -214,9 +257,19 @@
             <p>Subscriptions roll forward on their own. The 31st stays the last day of shorter months.</p>
           </article>
           <article class="glass feature" data-tilt="4" data-reveal="3">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5" /><path d="M4 19h16" /><path d="M8 15v-4M12 15V8M16 15v-6" /></svg></div>
+            <h3>What it all costs</h3>
+            <p>Your monthly and yearly spend by category, what the next 30 days will charge, which prices went up, and what cancelling saved you.</p>
+          </article>
+          <article class="glass feature" data-tilt="4" data-reveal="4">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 8h8M8 12h8M8 16h4" /></svg></div>
+            <h3>Finds your subscriptions</h3>
+            <p>Drop in a bank or card statement (CSV). Renewly spots the charges that come back every month or year and adds them, with their price history. Nothing is uploaded.</p>
+          </article>
+          <article class="glass feature" data-tilt="4" data-reveal="5">
             <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg></div>
-            <h3>Nothing leaves your device</h3>
-            <p>No account, no server, no tracking. Your list lives in this browser and in backups you keep.</p>
+            <h3>Documents, locked</h3>
+            <p>Attach the passport scan or the policy PDF to its item. Files are encrypted on your device with a passphrase only you know, and nothing leaves it.</p>
           </article>
         </div>
       </section>
@@ -224,7 +277,7 @@
       <section class="section" id="video" aria-labelledby="video-h">
         <div class="section-head">
           <p class="eyebrow">See it in action</p>
-          <h2 class="title" id="video-h">Renewly in 37 seconds.</h2>
+          <h2 class="title" id="video-h">Renewly in 49 seconds.</h2>
         </div>
         <div class="glass video-card" data-reveal>
           <video controls playsinline preload="none" poster="media/explainer-poster.jpg">
@@ -265,6 +318,30 @@
             <p>
               Use it for things that charge you by themselves, like a streaming subscription. The date moves to the next period on its own.
               Everything else stays overdue until you choose Mark renewed.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>How does the statement import work?</summary>
+            <p>
+              Export a statement from your bank or card as a CSV file and choose it in Renewly. The file is read in your browser, on this
+              device, and is never uploaded anywhere. Renewly looks for charges that come back on a monthly or yearly rhythm with a similar
+              amount, and offers to add each one as an item with its cost, next date and price history. Items you already track are updated
+              instead of added twice.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>How are attached documents protected?</summary>
+            <p>
+              Each file is encrypted on your device with a key made from your passphrase (AES-256, through the browser's own cryptography), and stored
+              in this browser's database. The passphrase is never saved. If you forget it, the documents cannot be opened by anyone, Renewly
+              included. Backups carry the files still encrypted, so they stay safe in your cloud drive too.
+            </p>
+          </details>
+          <details class="glass">
+            <summary>Does it convert between currencies?</summary>
+            <p>
+              Renewly has no internet access, so it does not fetch exchange rates. Items in different currencies are totalled separately until you
+              type a rate for each one under Exchange rates. Then the money view shows one combined total in your home currency.
             </p>
           </details>
           <details class="glass">
@@ -367,6 +444,27 @@
             </label>
           </div>
 
+          <label class="switch auto-row" id="trial-wrap" hidden>
+            <input type="checkbox" role="switch" id="f-trial" />
+            <span class="switch-ui"></span>
+            <span class="switch-text">
+              Free trial
+              <span class="small muted block">The date above is when the trial ends. The cost is what it will charge after that.</span>
+            </span>
+          </label>
+
+          <div class="grid2">
+            <label class="field">
+              <span>People sharing the cost <span class="subtle">(including you)</span></span>
+              <input id="f-split" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>Manage or cancel link <span class="subtle">(optional)</span></span>
+              <input id="f-url" type="url" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <p class="small muted hint" id="f-history" hidden></p>
+
           <fieldset class="field reminders">
             <legend class="label">Remind me before</legend>
             <div class="rem-chips" id="f-reminders"></div>
@@ -415,6 +513,127 @@
           <button type="submit" class="btn primary">Save new date</button>
         </div>
       </form>
+    </dialog>
+
+    <!-- Statement import sheet -->
+    <dialog class="sheet wide-sheet" id="stmt-dialog" aria-labelledby="stmt-title">
+      <div class="sheet-head">
+        <h2 class="headline" id="stmt-title">Find subscriptions in a statement</h2>
+        <button type="button" class="btn icon sm" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div id="stmt-pick">
+          <p class="muted">
+            Export a statement from your bank or card as a <b>CSV</b> file (most banks offer it under Download or Export), then choose it here.
+            Renewly reads it on this device, finds the charges that come back every month or year, and never uploads anything.
+          </p>
+          <button type="button" class="dropzone glass thin" id="stmt-drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19.5h14" /></svg>
+            <span><b>Choose a CSV file</b> or drop it here</span>
+            <span class="small muted">Three months or more works best. Up to 20 MB.</span>
+          </button>
+          <input type="file" id="stmt-file" accept=".csv,text/csv,text/plain" hidden />
+          <p class="form-error" id="stmt-error" role="alert" hidden></p>
+        </div>
+        <div id="stmt-results" hidden>
+          <p class="muted" id="stmt-summary"></p>
+          <div class="stmt-list" id="stmt-list"></div>
+          <p class="small muted">Untick anything that is not a subscription. Names and categories can be changed here or later.</p>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="button" class="btn plain" id="stmt-back" hidden>Choose another file</button>
+        <button type="button" class="btn primary" id="stmt-add" hidden>Add selected</button>
+      </div>
+    </dialog>
+
+    <!-- Exchange rates sheet -->
+    <dialog class="sheet small-sheet" id="rates-dialog" aria-labelledby="rates-title">
+      <form id="rates-form" novalidate>
+        <div class="sheet-head">
+          <h2 class="headline" id="rates-title">Exchange rates</h2>
+          <button type="button" class="btn icon sm" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <p class="muted">Renewly is offline, so it cannot look rates up. Type today's rates and the money view shows one total in your home currency.</p>
+          <label class="field">
+            <span>Home currency</span>
+            <input id="rates-home" type="text" list="currency-list" maxlength="3" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="rates-list" id="rates-list"></div>
+          <p class="form-error" id="rates-error" role="alert" hidden></p>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Save rates</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Documents sheet -->
+    <dialog class="sheet" id="docs-dialog" aria-labelledby="docs-title">
+      <div class="sheet-head">
+        <h2 class="headline" id="docs-title">Documents</h2>
+        <button type="button" class="btn icon sm" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <form id="vault-setup" class="vault-form" novalidate hidden>
+          <div class="vault-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg></div>
+          <h3 class="headline">Choose a passphrase</h3>
+          <p class="muted">
+            Documents are encrypted on this device with a key made from this passphrase. It is never stored anywhere, so write it down:
+            <b>if you forget it, the documents cannot be opened by anyone</b>, Renewly included.
+          </p>
+          <label class="field">
+            <span>Passphrase</span>
+            <input id="vault-pass-1" type="password" autocomplete="new-password" minlength="8" />
+          </label>
+          <label class="field">
+            <span>Type it again</span>
+            <input id="vault-pass-2" type="password" autocomplete="new-password" minlength="8" />
+          </label>
+          <p class="form-error" id="vault-setup-error" role="alert" hidden></p>
+          <div class="row">
+            <button type="submit" class="btn primary">Create the vault</button>
+          </div>
+        </form>
+
+        <form id="vault-unlock" class="vault-form" novalidate hidden>
+          <div class="vault-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg></div>
+          <h3 class="headline">Unlock your documents</h3>
+          <p class="muted">Enter the vault passphrase. It stays in memory only until you close this page.</p>
+          <label class="field">
+            <span>Passphrase</span>
+            <input id="vault-pass" type="password" autocomplete="current-password" />
+          </label>
+          <p class="form-error" id="vault-unlock-error" role="alert" hidden></p>
+          <div class="row">
+            <button type="submit" class="btn primary">Unlock</button>
+          </div>
+        </form>
+
+        <div id="vault-open" hidden>
+          <div class="docs-list" id="docs-list"></div>
+          <div class="doc-preview" id="doc-preview" hidden></div>
+          <div class="row">
+            <button type="button" class="btn primary" id="doc-add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Attach a file
+            </button>
+            <button type="button" class="btn plain" id="vault-lock-btn">Lock</button>
+            <input type="file" id="doc-file" accept="image/*,.pdf,application/pdf" hidden />
+          </div>
+          <p class="small muted">Images and PDFs up to 15 MB each, encrypted before they are saved. They are included in backups, still encrypted.</p>
+          <p class="form-error" id="docs-error" role="alert" hidden></p>
+        </div>
+      </div>
     </dialog>
 
     <datalist id="currency-list"></datalist>

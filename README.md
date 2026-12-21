@@ -5,13 +5,14 @@
 <h1 align="center">Renewly</h1>
 
 <p align="center">
-  <a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the 37-second explainer: countdown rings tick down and a liquid-glass date lens glides across the year"></a><br>
-  <sub><a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4">▶ Watch the 37-second explainer</a></sub>
+  <a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the 49-second explainer: countdown rings tick down, a liquid-glass date lens glides across the year, and the money view adds up what it all costs"></a><br>
+  <sub><a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4">▶ Watch the 49-second explainer</a></sub>
 </p>
 
 <p align="center">
   Never miss a renewal or expiry date again.<br>
-  A private, offline tracker for passports, insurance, warranties, subscriptions and anything else that expires or renews.
+  A private, offline tracker for passports, insurance, warranties and subscriptions: what is coming, what it all costs,
+  which prices went up, and the documents that go with them, locked with a passphrase.
 </p>
 
 ## Use it now
@@ -44,11 +45,30 @@ The desktop apps are not code-signed yet, so your computer will warn you the fir
 - **See what needs attention first.** Items are sorted by urgency and colour-coded (overdue, due soon, later) with a plain countdown such as "in 12 days" or "3 days ago".
 - **Repeating dates**: monthly, every 3 or 6 months, yearly, or every N months or years. Month-end dates stay correct, so the 31st becomes the 30th or the 28th in shorter months and goes back to the 31st afterwards.
 - **Subscriptions that renew by themselves** roll forward on their own. Things you renew by hand stay overdue until you click **Mark renewed**.
-- **Know what you spend.** Add a cost and Renewly shows the yearly total of your recurring items, per currency.
+- **Know what it all costs.** Add a cost and the money view shows your spend per month or per year, split by category,
+  a bar for each of the next 12 months, the charges due in the next 30 days, prices that went up since you started
+  tracking, free trials about to end, and what cancelling has saved you.
+- **Find subscriptions in a bank statement.** Drop in a CSV export from your bank or card. Renewly reads it on your
+  device, spots charges that come back monthly, quarterly or yearly, and offers them as items with the real price,
+  the last charge date and the next one. Charges that match something you already track update it instead.
+- **Price history.** Every price change is kept, whether you typed it or a statement found it, so a card can say
+  "+16% since Mar 2026".
+- **Cancel, and see the saving.** Mark a subscription cancelled and it leaves the countdowns and the calendar but keeps
+  its history, with the yearly amount you no longer pay. Bring it back any time.
+- **Free trials, shared costs and manage links.** Flag a trial so the date reads "Trial ends", say how many people share
+  the cost to see your share, and keep the page where you manage or cancel it one tap away.
+- **Documents, locked.** Attach the scan, the policy or the receipt to an item. Files are encrypted on your device with
+  a passphrase you choose and never stored anywhere else. They open in the app and travel inside backups, still encrypted.
+- **Duplicates.** When two items look like the same thing, both cards say so.
+- **Spending report.** Download a CSV of every item, its share per year, the category totals, the savings and the
+  12-month schedule, for any spreadsheet.
+- **More than one currency.** Items can carry different currencies. Type your own exchange rates once and the totals
+  come out in your home currency; without a rate, the other currency is shown alongside instead of being guessed.
 - **Quick start templates** for common items, plus search and a category filter.
 - **Delete with Undo.** Deleting or renewing an item shows a small message with an **Undo** button. With a keyboard, press
   **Ctrl+Z** (**⌘Z** on a Mac) while it shows.
-- **Backup and restore** as a JSON file, to move your list to another device or browser.
+- **Backup and restore** as a JSON file, to move your list to another device or browser. Attached documents are
+  included, still encrypted.
 - **Glass design** in light and dark mode, with liquid glass on the floating controls. It respects *Reduce motion*
   and is built to work with a keyboard and screen readers.
 
@@ -71,11 +91,35 @@ which lets many calendar apps update the existing event. If yours adds a second 
 You can also turn on **notifications** in Renewly. When you open the app, it notifies you once a day about
 anything inside its reminder window.
 
+## How the statement import works
+
+1. In your bank's or card's website or app, export a statement as a CSV file (usually under *Download*, *Export* or
+   *Statements*). Three months or more works best, because a charge has to appear at least twice to count as recurring.
+2. In Renewly, open **Import a bank statement** and choose the file, or drop it on the page.
+3. Renewly works out which columns hold the date, the amount and the description, groups charges by merchant, and keeps
+   the groups that come back on a regular rhythm: monthly, every 2 or 3 months, twice a year or yearly. Money coming in
+   is ignored.
+4. Untick anything that is not a subscription, fix a name or a category if you like, and add them. A charge that
+   matches an item you already track updates that item's price, last charge and next date instead of making a copy.
+
+The file is read in your browser and never uploaded. Nothing from it is kept except the charges behind each item you add.
+Statements with unusual layouts may not be read; the message says what was found.
+
+## Documents
+
+Each item can hold up to 20 images or PDFs. The first time you attach one, you choose a passphrase. A key made from
+it (PBKDF2, 310,000 rounds) encrypts every file with AES-256-GCM through the browser's own Web Crypto API before it is
+stored in the browser's IndexedDB. The passphrase is never saved: it stays in memory until you lock the documents or
+close the page, so if you forget it, nobody can open the files, Renewly included. Backups carry the encrypted files
+and restore them into a browser that uses the same passphrase.
+
 ## Privacy
 
 Everything you enter is saved only in your browser's local storage, on your device. Renewly has no account, no server,
-no analytics and no trackers, and it makes no network requests apart from loading its own files. Notes you write on an item are
-included in the calendar file when you export it, so leave secrets out of notes you plan to put in a shared calendar.
+no analytics and no trackers, and it makes no network requests apart from loading its own files. Bank statements are read
+on your device and are not stored. Attached documents are encrypted before they are saved. Exchange rates are the ones
+you type, because Renewly never fetches anything. Notes you write on an item are included in the calendar file when you
+export it, so leave secrets out of notes you plan to put in a shared calendar.
 
 Clearing your browser data deletes your list, so download a backup now and then. If the list saved in your browser
 ever can't be read, Renewly keeps a copy of it and offers it as a download, instead of saving over it.

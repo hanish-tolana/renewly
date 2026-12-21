@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Renewly explainer (video scene)</title>
 <!--
-  Scene for the 37-second explainer. Rendered frame by frame by render.mjs (see README.md here).
+  Scene for the 49-second explainer. Rendered frame by frame by render.mjs (see README.md here).
   It uses the app's own design system, so the video matches the product.
   "Today" in this scene is 20 Dec 2026, and every number on screen is what Renewly shows for these sample dates.
 -->
@@ -141,12 +141,45 @@
   .notif .nt { font-size: 21px; font-weight: 680; line-height: 1.25; }
   .press { box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 60%, transparent), 0 0 30px 4px color-mix(in oklab, var(--accent) 45%, transparent) !important; background: color-mix(in oklab, var(--accent) 30%, transparent) !important; color: #fff !important; }
 
+  /* shot 7: money */
+  .mv { left: 96px; top: 58px; width: 1408px; margin: 0; zoom: 1.2; padding: 28px 34px 26px; }
+  .mv .money-grid { margin-top: 16px; gap: 14px 40px; }
+  .mv .money-num { font-size: 72px; }
+  .mv .money-sub { font-size: 1.05rem; }
+  .mv .money-months-wrap { margin-top: 18px; }
+  .mv .money-months { --bar-max: 84px; }
+  .mv .money-bar::after, .mv .money-month-bar { animation: none; transform-origin: left bottom; }
+  .mv .money-facts { margin-top: 14px; grid-template-columns: 1fr 1fr; }
+  .mv .fact { padding: 12px 16px; }
+  .mv .fact-rows { margin-top: 8px; }
+  .mv .link-btn { text-decoration: none; }
+
+  /* shot 8: statement import */
+  .sv { left: 335px; top: 48px; width: 1000px; margin: 0; zoom: 1.15; padding: 0; border-radius: var(--r-xl); overflow: hidden; }
+  .sv .sheet-head { background: none; padding: 20px 26px 8px; }
+  .sv .sheet-head h2 { margin: 0; font-size: 1.25rem; font-weight: 720; letter-spacing: -0.02em; }
+  .sv .sheet-body { padding: 4px 26px 22px; }
+  .sv .dropzone { padding: 34px 18px; }
+  .sv .stmt-list { margin-top: 10px; }
+  .sv .stmt-row { padding: 10px 12px; }
+  .sv .stmt-main { gap: 6px; }
+  .sv .stmt-main select, .sv .stmt-top input { min-height: 36px; }
+  .sv .stmt-row { transform-origin: 50% 0; }
+  .sv .stmt-top input { pointer-events: none; }
+  .sv .sheet-foot { padding: 10px 26px 20px; }
+  .csv-chip {
+    left: 0; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 30px 0 18px; border-radius: 999px;
+    font-size: 28px; font-weight: 680; white-space: nowrap;
+  }
+  .csv-chip .ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #fff; background: linear-gradient(140deg, #60a5fa, #1d4ed8); }
+  .csv-chip .ic svg { width: 26px; height: 26px; }
+
   /* shot 5: privacy */
   .priv-ring { left: 50%; top: 120px; margin-left: -190px; }
   .priv-ring .ring-wrap { --size: 380px; --sw: 8; }
   .priv-lock { left: 50%; top: 240px; width: 140px; height: 140px; margin-left: -70px; color: var(--text); }
   .priv-chips { left: 0; right: 0; top: 560px; display: flex; justify-content: center; gap: 22px; }
-  .priv-chips .chip { font-size: 30px; min-height: 64px; padding: 0 30px; gap: 12px; }
+  .priv-chips .chip { font-size: 30px; min-height: 64px; padding: 0 26px; gap: 12px; }
   .priv-chips .chip svg { width: 30px; height: 30px; }
   .priv-sub { left: 0; right: 0; top: 670px; text-align: center; font-size: 32px; color: var(--text-2); }
 
@@ -204,6 +237,49 @@
   </div>
 </section>
 
+<!-- 7: what it all costs -->
+<section class="shot" id="s7">
+  <div class="abs glass money mv" id="mv">
+    <div class="money-head">
+      <div><p class="eyebrow">Money</p><h2 class="headline">What it all costs</h2></div>
+      <div class="segmented liquid money-seg"><button type="button" aria-selected="true">Per month</button><button type="button">Per year</button></div>
+    </div>
+    <div class="money-grid">
+      <div>
+        <span class="money-num" id="mv-num">$0.00</span>
+        <p class="money-sub muted">a month for 5 items that repeat</p>
+      </div>
+      <div class="money-cats" id="mv-cats"></div>
+    </div>
+    <div class="money-months-wrap"><p class="label">The next 12 months</p><div class="money-months" id="mv-months"></div></div>
+    <div class="money-facts" id="mv-facts">
+      <div class="glass thin fact warn" id="mv-f1"><div class="fact-head"><span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></svg></span><div><b class="fact-title">1 price changed</b><span class="fact-sub small muted">since you started tracking</span></div></div>
+        <div class="fact-rows"><div class="fact-row"><span class="link-btn">Streaming subscription</span><span class="fact-when small muted">$12.99 to $15.49</span><span class="fact-amt warn">+19%</span></div></div></div>
+      <div class="glass thin fact ok" id="mv-f2"><div class="fact-head"><span class="fact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg></span><div><b class="fact-title">Saving $119.88 a year</b><span class="fact-sub small muted">from 1 cancelled item</span></div></div>
+        <div class="fact-rows"><div class="fact-row"><span class="link-btn">Music streaming</span><span class="fact-when small muted">cancelled Nov 2026</span><span class="fact-amt">$119.88</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8: find subscriptions in a statement -->
+<section class="shot" id="s8">
+  <div class="abs glass sv" id="sv">
+    <div class="sheet-head"><h2>Find subscriptions in a statement</h2></div>
+    <div class="sheet-body">
+      <div id="sv-pick">
+        <p class="muted" style="margin:0 0 12px">Export a statement from your bank or card as a CSV file, then drop it here. It is read on your device and never uploaded.</p>
+        <div class="dropzone" id="sv-drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/></svg><b>Choose a CSV file</b><span class="small muted">or drop it here</span></div>
+      </div>
+      <div id="sv-results" style="opacity:0">
+        <p class="muted" style="margin:0" id="sv-summary">Found 3 recurring charges in 212 transactions from Jan 5, 2026 to Dec 18, 2026.</p>
+        <div class="stmt-list" id="sv-list"></div>
+      </div>
+    </div>
+    <div class="sheet-foot" id="sv-foot" style="opacity:0"><span class="btn plain">Cancel</span><span class="btn plain">Choose another file</span><span class="btn primary">Add 3 items</span></div>
+  </div>
+  <div class="abs liquid tinted csv-chip" id="sv-chip"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5l-5-5z"/><path d="M14 3.5v5h5"/><path d="M8.5 13h7M8.5 16.5h7"/></svg></span>statement.csv</div>
+</section>
+
 <!-- 4: into your calendar -->
 <section class="shot" id="s4">
   <div class="abs z17 solo" id="s4-card"></div>
@@ -240,8 +316,9 @@
     <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No account</span>
     <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No server</span>
     <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No tracking</span>
+    <span class="chip accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Encrypted documents</span>
   </div>
-  <div class="abs priv-sub" id="s5-sub">Your list stays in your browser. Backups are files you keep.</div>
+  <div class="abs priv-sub" id="s5-sub">Your list stays in your browser. Statements are read on your device. Scans are locked with your passphrase.</div>
 </section>
 
 <!-- 6: end card -->
@@ -258,7 +335,7 @@
 <script>
 (() => {
   const OWNER = new URLSearchParams(location.search).get('owner') || 'hanish-tolana';
-  window.SCENE = { width: 1920, height: 1080, duration: 37, fps: 30 };
+  window.SCENE = { width: 1920, height: 1080, duration: 49, fps: 30 };
 
   // ------------------------------------------------------------ the app's rules (same as app/dates.js, items.js, view.js)
   const LOCALE = 'en-US';
@@ -443,8 +520,10 @@
     [4.75, 8.8, 'Renewly gives everything that expires a countdown ring.'],
     [8.9, 13.45, 'Full while it’s far away.\nRed the moment it’s late.'],
     [13.75, 19.95, 'See your whole year on one timeline.'],
-    [20.4, 27.95, 'Add it once. Renewly reminds you —\neven in your phone’s calendar.'],
-    [28.35, 32.25, 'Private: nothing leaves your device.'],
+    [20.4, 25.95, 'Know what it all costs,\nand which prices went up.'],
+    [26.4, 31.95, 'Drop in a bank statement.\nRenewly finds your subscriptions.'],
+    [32.4, 39.95, 'Add it once. Renewly reminds you —\neven in your phone’s calendar.'],
+    [40.35, 44.25, 'Private: nothing leaves your device.\nDocuments are encrypted.'],
   ].map(([a, b, text]) => {
     const el = document.createElement('div');
     el.className = 'cap liquid tinted';
@@ -540,6 +619,26 @@
     g.innerHTML = h;
   }
 
+  // 7: money view, from the sample list (recurring items with a cost, per month)
+  const MV_CATS = [['Insurance', 'shield', 53.33, 'c-ins'], ['Membership', 'card', 40, 'c-mem'], ['Subscription', 'repeat', 16.49, 'c-sub'], ['Home & utilities', 'home', 5.83, 'c-home']];
+  const MV_TOTAL = 115.65;
+  const MV_MONTHS = [['Dec', 0], ['Jan', 530.49], ['Feb', 15.49], ['Mar', 655.49], ['Apr', 15.49], ['May', 27.49], ['Jun', 15.49], ['Jul', 50.49], ['Aug', 15.49], ['Sep', 15.49], ['Oct', 15.49], ['Nov', 15.49]];
+  const mvMax = Math.max(...MV_MONTHS.map((m) => m[1]));
+  $('#mv-cats').innerHTML = MV_CATS.map(([name, icon, amt, cls]) => `<div class="money-cat ${cls}"><span class="money-cat-icon">${svg(icon)}</span><span class="money-cat-name">${name}</span><span class="money-cat-amt">${money(amt)}</span><span class="money-bar"></span></div>`).join('');
+  $('#mv-months').innerHTML = MV_MONTHS.map(([m, amt], i) => `<div class="money-month${i === 0 ? ' now' : ''}"><span class="money-month-amt">${amt ? money(amt) : ''}</span><span class="money-month-bar"></span><span class="money-month-label">${m}</span></div>`).join('');
+  const mvBars = [...document.querySelectorAll('#mv-cats .money-bar')];
+  const mvCols = [...document.querySelectorAll('#mv-months .money-month-bar')];
+  const mvAmts = [...document.querySelectorAll('#mv-months .money-month-amt')];
+
+  // 8: statement rows
+  const SV_ROWS = [
+    ['Streaming subscription', 'Subscription', '$15.49 / month', '12 charges · last Dec 18, 2026 · next Jan 18, 2027 · was $12.99', 'accent', 'Updates Streaming subscription'],
+    ['Gym membership', 'Membership', '$480.00 / year', '2 charges · last Jan 6, 2026 · next Jan 6, 2027', 'accent', 'Updates Gym membership'],
+    ['Cloud storage', 'Subscription', '$2.99 / month', '11 charges · last Dec 9, 2026 · next Jan 9, 2027', 'ok', 'New'],
+  ];
+  $('#sv-list').innerHTML = SV_ROWS.map(([name, cat, price, meta, tone, badge]) => `<div class="glass thin stmt-row"><label class="stmt-check"><input type="checkbox" checked disabled></label><div class="stmt-main"><div class="stmt-top"><input type="text" value="${name}" readonly><span class="chip ${tone}">${badge}</span></div><p class="stmt-meta small muted"><b>${price}</b> · ${meta}</p><select disabled><option>${cat}</option></select></div></div>`).join('');
+  const svRows = [...document.querySelectorAll('#sv-list .stmt-row')];
+
   // 5: ring
   const s5ring = document.createElement('div');
   s5ring.innerHTML = `<div class="ring-wrap tone-ok"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="42"/><circle class="ring-bar" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" stroke-dasharray="${C.toFixed(2)}"/></svg></div>`;
@@ -562,6 +661,8 @@
     // Where the calendar button sits, for the .ics chip to start from.
     const b = s4card.cal.getBoundingClientRect();
     setup.calX = b.left + b.width / 2; setup.calY = b.top + b.height / 2;
+    const d = $('#sv-drop').getBoundingClientRect();
+    setup.dropX = d.left + d.width / 2; setup.dropY = d.top + d.height / 2;
   }
 
   const show = (el, o, dy = 0, dx = 0) => { el.style.opacity = o.toFixed(3); el.style.transform = dy || dx ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` : ''; };
@@ -624,26 +725,60 @@
       bubbleEls.forEach((el) => el.classList.toggle('near', !!near && all[Number(el.dataset.i)] === near.it));
     }
 
-    // 4: calendar
-    const o4 = fade(t, 20.3, 28.05, 0.45, 0.4);
-    show($('#s4'), o4, o4 < 1 && t > 27 ? -30 * ease(lin(t, 27.65, 28.05)) : 0);
+    // 7: money
+    const o7 = fade(t, 20.3, 26.4, 0.45, 0.4);
+    show($('#s7'), o7, o7 < 1 && t < 21.2 ? 30 * (1 - ease(lin(t, 20.3, 20.8))) : o7 < 1 ? -30 * ease(lin(t, 26.0, 26.4)) : 0);
+    if (o7 > 0) {
+      const n = easeIO(lin(t, 20.7, 22.0));
+      $('#mv-num').textContent = money(MV_TOTAL * n);
+      mvBars.forEach((b, i) => { b.style.setProperty('--f', String(MV_CATS[i][2] / MV_CATS[0][2])); b.style.transform = `scaleX(${springAt(t - 20.9 - i * 0.12).toFixed(3)})`; b.style.transformOrigin = 'left'; });
+      mvCols.forEach((c, i) => { c.style.setProperty('--f', String(MV_MONTHS[i][1] / mvMax)); c.style.transform = `scaleY(${clamp(springAt(t - 21.6 - i * 0.07)).toFixed(3)})`; mvAmts[i].style.opacity = ease(lin(t, 22.0 + i * 0.07, 22.4 + i * 0.07)).toFixed(3); });
+      const f1 = ease(lin(t, 23.2, 23.7)), f2 = ease(lin(t, 23.5, 24.0));
+      show($('#mv-f1'), f1, 18 * (1 - f1));
+      show($('#mv-f2'), f2, 18 * (1 - f2));
+    }
+
+    // 8: statement import
+    const o8 = fade(t, 26.3, 32.45, 0.45, 0.4);
+    show($('#s8'), o8, o8 < 1 && t < 27.2 ? 30 * (1 - ease(lin(t, 26.3, 26.8))) : o8 < 1 ? -30 * ease(lin(t, 32.05, 32.45)) : 0);
+    if (o8 > 0) {
+      const fly = easeIO(lin(t, 27.0, 28.0));
+      const chip = $('#sv-chip');
+      const x0 = 120, y0 = 820, x1 = setup.dropX - 150, y1 = setup.dropY - 36;
+      const arc = Math.sin(Math.PI * fly) * -120;
+      chip.style.opacity = (ease(lin(t, 26.8, 27.1)) * (1 - lin(t, 28.1, 28.4))).toFixed(3);
+      chip.style.transform = `translate(${Math.round(x0 + (x1 - x0) * fly)}px, ${Math.round(y0 + (y1 - y0) * fly + arc)}px)`;
+      $('#sv-drop').classList.toggle('over', t > 27.7 && t < 28.3);
+      const sw = ease(lin(t, 28.3, 28.7));
+      $('#sv-pick').style.opacity = (1 - sw).toFixed(3);
+      $('#sv-pick').style.position = sw > 0.999 ? 'absolute' : '';
+      $('#sv-pick').style.visibility = sw > 0.999 ? 'hidden' : '';
+      $('#sv-results').style.opacity = sw.toFixed(3);
+      svRows.forEach((r, i) => { const a = springAt(t - 28.6 - i * 0.16); r.style.opacity = clamp(ease(lin(t, 28.6 + i * 0.16, 28.9 + i * 0.16))).toFixed(3); r.style.transform = `translateY(${Math.round(18 * (1 - clamp(a)))}px)`; });
+      $('#sv-foot').style.opacity = ease(lin(t, 29.5, 29.9)).toFixed(3);
+    }
+
+    // 4: calendar (times below run 12 s later than in the first cut)
+    const u = t - 12;
+    const o4 = fade(u, 20.3, 28.05, 0.45, 0.4);
+    show($('#s4'), o4, o4 < 1 && u > 27 ? -30 * ease(lin(u, 27.65, 28.05)) : 0);
     if (o4 > 0) {
-      const pressed = t > 21.2 && t < 21.75;
+      const pressed = u > 21.2 && u < 21.75;
       s4card.cal.classList.toggle('press', pressed);
-      const fly = ease(lin(t, 21.55, 22.6));
+      const fly = ease(lin(u, 21.55, 22.6));
       const chip = $('#s4-chip');
       const x0 = setup.calX - 40, y0 = setup.calY - 36, x1 = 1360, y1 = 330;
       const arc = Math.sin(Math.PI * fly) * -90;
-      chip.style.opacity = (lin(t, 21.5, 21.7) * (1 - lin(t, 22.35, 22.7))).toFixed(3);
+      chip.style.opacity = (lin(u, 21.5, 21.7) * (1 - lin(u, 22.35, 22.7))).toFixed(3);
       chip.style.transform = `translate(${Math.round(x0 + (x1 - x0) * fly)}px, ${Math.round(y0 + (y1 - y0) * fly + arc)}px)`;
-      const phoneIn = ease(lin(t, 20.5, 21.1));
+      const phoneIn = ease(lin(u, 20.5, 21.1));
       show($('#s4-phone'), phoneIn, 40 * (1 - phoneIn));
-      show($('#cal-widget'), ease(lin(t, 22.6, 23.0)), 16 * (1 - ease(lin(t, 22.6, 23.0))));
-      const stage = t < 23.4 ? 0 : t < 25.4 ? 1 : 2;
+      show($('#cal-widget'), ease(lin(u, 22.6, 23.0)), 16 * (1 - ease(lin(u, 22.6, 23.0))));
+      const stage = u < 23.4 ? 0 : u < 25.4 ? 1 : 2;
       $('#lock-date').textContent = stage === 0 ? 'Sunday, December 20' : stage === 1 ? fmt('2027-02-12', { weekday: 'long', month: 'long', day: 'numeric' }) : fmt('2027-03-07', { weekday: 'long', month: 'long', day: 'numeric' });
       $('#lock-time').textContent = stage === 0 ? '10:30' : '9:00';
-      const n1 = ease(lin(t, 23.4, 23.9));
-      const n2 = ease(lin(t, 25.4, 25.9));
+      const n1 = ease(lin(u, 23.4, 23.9));
+      const n2 = ease(lin(u, 25.4, 25.9));
       const n1y = 484 + 20 * (1 - n1) + 118 * n2;
       $('#n1').style.top = px(n1y);
       $('#n1').style.opacity = (n1 * (1 - 0.35 * n2)).toFixed(3);
@@ -652,18 +787,18 @@
     }
 
     // 5: private
-    const o5 = fade(t, 28.2, 32.4, 0.45, 0.4);
+    const o5 = fade(u, 28.2, 32.4, 0.45, 0.4);
     show($('#s5'), o5);
     if (o5 > 0) {
-      s5bar.style.strokeDashoffset = (C * (1 - clamp(springAt(t - 28.4)))).toFixed(2);
-      const c = ease(lin(t, 29.0, 29.6));
+      s5bar.style.strokeDashoffset = (C * (1 - clamp(springAt(u - 28.4)))).toFixed(2);
+      const c = ease(lin(u, 29.0, 29.6));
       show($('#s5-chips'), c, 20 * (1 - c));
-      const s = ease(lin(t, 29.6, 30.2));
+      const s = ease(lin(u, 29.6, 30.2));
       show($('#s5-sub'), s, 14 * (1 - s));
     }
 
     // 6: end card
-    const o6 = ease(lin(t, 32.35, 32.95));
+    const o6 = ease(lin(u, 32.35, 32.95));
     show($('#s6'), o6, 24 * (1 - o6));
   };
 })();

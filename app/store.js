@@ -1,7 +1,7 @@
 // Saving and loading. Everything stays in this browser's localStorage; nothing is sent anywhere.
 // Storage is injectable so tests can use a plain object instead of localStorage.
 import { daysInMonth, isValidDate, parts } from './dates.js';
-import { CATEGORIES, MAX_REMINDER_DAYS } from './items.js';
+import { CATEGORIES, MAX_CHARGES, MAX_DOCS, MAX_HISTORY, MAX_REMINDER_DAYS, MAX_SPLIT } from './items.js';
 
 export const STORAGE_KEY = 'renewly:v1';
 /** Saved data that could not be read in full is copied here before anything is saved over it. */
@@ -80,6 +80,9 @@ export function normalizeItem(raw, { defaultCurrency = 'USD' } = {}) {
   const anchorDay = anchor === p.d || (atMonthEnd && anchor > p.d && anchor <= 31) ? anchor : p.d;
 
   const now = Date.now();
+  const recurring = repeat.unit !== 'none';
+  const cancelled = raw.status === 'cancelled';
+  const split = Math.round(Number(raw.split));
   return {
     item: {
       id: typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : newId(),
@@ -88,23 +91,106 @@ export function normalizeItem(raw, { defaultCurrency = 'USD' } = {}) {
       date: raw.date,
       anchorDay,
       repeat,
-      autoRenew: repeat.unit !== 'none' && raw.autoRenew === true,
+      autoRenew: recurring && !cancelled && raw.autoRenew === true,
       cost,
       currency,
       remindBefore,
       notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 2000) : '',
+      status: cancelled ? 'cancelled' : 'active',
+      cancelledOn: cancelled && isValidDate(raw.cancelledOn) ? raw.cancelledOn : null,
+      trial: recurring && !cancelled && raw.trial === true,
+      url: cleanUrl(raw.url),
+      split: Number.isFinite(split) && split >= 1 && split <= MAX_SPLIT ? split : 1,
+      merchant: typeof raw.merchant === 'string' ? raw.merchant.trim().toLowerCase().slice(0, 80) : '',
+      history: cleanPricePoints(raw.history, MAX_HISTORY),
+      charges: cleanCharges(raw.charges),
+      docs: cleanDocs(raw.docs),
       createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : now,
       updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : now,
     },
   };
 }
 
-/** Reads a backup file's parsed JSON. Accepts our export format or a bare array of items. */
+/** Only web links are kept, so a stored value can never run anything when it is opened. */
+export function cleanUrl(value) {
+  if (typeof value !== 'string') return '';
+  const s = value.trim().slice(0, 500);
+  if (!s) return '';
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+const money = (v) => {
+  const n = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+const code = (v) => (typeof v === 'string' && /^[A-Za-z]{3}$/.test(v.trim()) ? v.trim().toUpperCase() : null);
+
+function cleanPricePoints(list, max) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const p of list) {
+    if (!p || !isValidDate(p.date)) continue;
+    const cost = money(p.cost);
+    const currency = code(p.currency);
+    if (cost === null || !currency) continue;
+    out.push({ date: p.date, cost, currency, source: p.source === 'statement' ? 'statement' : 'edit' });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-max);
+}
+
+function cleanCharges(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const c of list) {
+    if (!c || !isValidDate(c.date)) continue;
+    const amount = money(c.amount);
+    const currency = code(c.currency);
+    if (amount === null || !currency) continue;
+    const key = `${c.date}|${amount}|${currency}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ date: c.date, amount, currency });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-MAX_CHARGES);
+}
+
+function cleanDocs(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const d of list) {
+    if (!d || typeof d.id !== 'string' || !ID_RE.test(d.id)) continue;
+    const name = typeof d.name === 'string' ? d.name.trim().slice(0, 160) : '';
+    if (!name) continue;
+    const size = Math.round(Number(d.size));
+    out.push({
+      id: d.id,
+      name,
+      type: typeof d.type === 'string' ? d.type.slice(0, 80) : '',
+      size: Number.isFinite(size) && size >= 0 ? size : 0,
+      addedAt: Number.isFinite(d.addedAt) ? d.addedAt : Date.now(),
+    });
+    if (out.length >= MAX_DOCS) break;
+  }
+  return out;
+}
+
+/**
+ * Reads a backup file's parsed JSON. Accepts our export format or a bare array of items.
+ * A backup may carry the document vault: its settings and the encrypted files (never readable without the passphrase).
+ */
 export function validateImport(data, options) {
   let list = null;
   if (Array.isArray(data)) list = data;
   else if (data && typeof data === 'object' && Array.isArray(data.items)) list = data.items;
-  if (!list) return { items: [], errors: ['This file is not a Renewly backup.'] };
+  if (!list) return { items: [], errors: ['This file is not a Renewly backup.'], vault: null };
   const items = [];
   const errors = [];
   list.forEach((raw, i) => {
@@ -112,7 +198,27 @@ export function validateImport(data, options) {
     if (item) items.push(item);
     else errors.push(`Item ${i + 1}: ${error}`);
   });
-  return { items, errors };
+  return { items, errors, vault: cleanVault(data.vault) };
+}
+
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/** The vault as saved in a backup: { salt, check, files: [{ id, iv, data }] }, every value base64. */
+export function cleanVault(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const b64 = (v, max = 64) => (typeof v === 'string' && v.length <= max && B64.test(v) ? v : null);
+  const salt = b64(raw.salt);
+  // The check is "iv.data": two base64 values.
+  const check = typeof raw.check === 'string' && raw.check.length <= 200 && raw.check.split('.').length === 2 && raw.check.split('.').every((p) => B64.test(p)) ? raw.check : null;
+  if (!salt || !check) return null;
+  const files = [];
+  for (const f of Array.isArray(raw.files) ? raw.files : []) {
+    if (!f || typeof f.id !== 'string' || !ID_RE.test(f.id)) continue;
+    const iv = b64(f.iv);
+    const data = typeof f.data === 'string' && f.data.length <= 40_000_000 && B64.test(f.data) ? f.data : null;
+    if (iv && data) files.push({ id: f.id, iv, data });
+  }
+  return { salt, check, files };
 }
 
 function sameContent(a, b) {
@@ -144,12 +250,10 @@ export function mergeItems(existing, incoming) {
   return { items: [...byId.values()], added, updated, unchanged };
 }
 
-export function exportData(items, now = new Date()) {
-  return JSON.stringify(
-    { app: 'renewly', version: DATA_VERSION, exportedAt: now.toISOString(), items },
-    null,
-    2,
-  );
+export function exportData(items, now = new Date(), vault = null) {
+  const data = { app: 'renewly', version: DATA_VERSION, exportedAt: now.toISOString(), items };
+  if (vault) data.vault = vault;
+  return JSON.stringify(data, null, 2);
 }
 
 const hasItems = (d) => Array.isArray(d) || (!!d && typeof d === 'object' && Array.isArray(d.items));

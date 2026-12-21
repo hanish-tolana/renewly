@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without a connection.
 // Bump VERSION whenever app files change so visitors get the new copy.
-const VERSION = 'renewly-v2.0.7';
+const VERSION = 'renewly-v2.1.0';
 const SHELL = [
   './',
   'index.html',
@@ -13,6 +13,9 @@ const SHELL = [
   'items.js',
   'ics.js',
   'store.js',
+  'money.js',
+  'statement.js',
+  'vault.js',
   'manifest.webmanifest',
   'fonts/InterVariable-latin.woff2',
   'fonts/InterVariable-latin-ext.woff2',

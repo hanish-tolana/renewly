@@ -203,3 +203,54 @@ test('with no room for the copy, saving is refused until the copy is released', 
   store.release();
   assert.throws(() => store.write({ items: [], meta: {} }), /Quota/); // now only the full storage refuses
 });
+
+test('new fields are cleaned: status, trial, link, split, merchant, history, charges, documents', () => {
+  const { item } = normalizeItem({
+    name: 'Stream',
+    date: '2027-01-05',
+    repeat: { unit: 'month', interval: 1 },
+    autoRenew: true,
+    cost: 12,
+    currency: 'usd',
+    status: 'cancelled',
+    cancelledOn: '2026-12-01',
+    trial: true,
+    url: 'netflix.com/account',
+    split: '3',
+    merchant: ' Netflix COM ',
+    history: [{ date: '2026-02-01', cost: 15, currency: 'USD' }, { date: 'nope', cost: 1, currency: 'USD' }, { date: '2026-01-01', cost: '9.99', currency: 'usd', source: 'statement' }],
+    charges: [{ date: '2026-02-01', amount: 15, currency: 'USD' }, { date: '2026-02-01', amount: 15, currency: 'USD' }, { date: '2026-03-01', amount: -1 }],
+    docs: [{ id: 'doc-1', name: 'passport.pdf', type: 'application/pdf', size: 1234, addedAt: 5 }, { id: 'bad id!', name: 'x' }, { id: 'doc-2', name: '' }],
+  });
+  assert.equal(item.status, 'cancelled');
+  assert.equal(item.cancelledOn, '2026-12-01');
+  assert.equal(item.autoRenew, false, 'a cancelled item never renews by itself');
+  assert.equal(item.trial, false, 'a cancelled item is not a trial');
+  assert.equal(item.url, 'https://netflix.com/account');
+  assert.equal(item.split, 3);
+  assert.equal(item.merchant, 'netflix com');
+  assert.deepEqual(
+    item.history.map((p) => [p.date, p.cost, p.source]),
+    [
+      ['2026-01-01', 9.99, 'statement'],
+      ['2026-02-01', 15, 'edit'],
+    ],
+  );
+  assert.equal(item.charges.length, 1);
+  assert.deepEqual(item.docs, [{ id: 'doc-1', name: 'passport.pdf', type: 'application/pdf', size: 1234, addedAt: 5 }]);
+
+  const plain = normalizeItem({ name: 'A', date: '2027-01-01', url: 'javascript:alert(1)', split: 99, trial: true, status: 'weird' }).item;
+  assert.equal(plain.url, '');
+  assert.equal(plain.split, 1);
+  assert.equal(plain.trial, false, 'a one-time item cannot be a trial');
+  assert.equal(plain.status, 'active');
+  assert.equal(plain.cancelledOn, null);
+});
+
+test('a backup can carry the document vault, cleaned', () => {
+  const v = validateImport({ items: [], vault: { salt: 'AAAAAAAAAAAAAAAAAAAAAA==', check: 'AAAA.BBBB', files: [{ id: 'f1', iv: 'AAAA', data: 'QUJD' }, { id: 'bad', iv: 'not base64!', data: 'QUJD' }] } });
+  assert.equal(v.vault.files.length, 1);
+  assert.equal(validateImport({ items: [], vault: { salt: 'x' } }).vault, null);
+  assert.equal(validateImport({ items: [] }).vault, null);
+  assert.ok(JSON.parse(exportData([], new Date(), { salt: 'a', check: 'b', files: [] })).vault);
+});
