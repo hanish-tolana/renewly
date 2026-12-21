@@ -2,7 +2,7 @@
   <img src="app/icons/icon-192.png" width="96" height="96" alt="Renewly icon">
 </p>
 
-<h1 align="center">Renewly</h1>
+<h1 align="center">Renewly: subscription tracker and renewal and expiry date reminder</h1>
 
 <p align="center">
   <a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the 49-second explainer: countdown rings tick down, a liquid-glass date lens glides across the year, and the money view adds up what it all costs"></a><br>
