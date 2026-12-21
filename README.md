@@ -80,37 +80,6 @@ included in the calendar file when you export it, so leave secrets out of notes 
 Clearing your browser data deletes your list, so download a backup now and then. If the list saved in your browser
 ever can't be read, Renewly keeps a copy of it and offers it as a download, instead of saving over it.
 
-## Run it locally
-
-The web app is plain HTML, CSS and JavaScript with no build step:
-
-```sh
-python -m http.server 8080 -d app
-# or: npx serve app
-```
-
-Then open http://localhost:8080.
-
-## Build the desktop apps
-
-```sh
-npm install
-npm start        # run the desktop app
-npm run dist     # build an installer for your system into dist/
-```
-
-Installers for Windows and Mac are built automatically by GitHub Actions when a version tag such as `v1.0.0` is pushed,
-and attached to the [latest release](https://github.com/hanish-tolana/renewly/releases/latest).
-
-## Tests
-
-```sh
-npm test
-```
-
-The tests cover the date maths (month ends, leap years, next occurrence), the calendar file (escaping,
-line folding, repeat rules, alerts), yearly cost totals, backup import, and the countdown ring and timeline layout.
-
 ## License
 
 [MIT](LICENSE). The app uses the [Inter](https://rsms.me/inter/) typeface, under the SIL Open Font License
