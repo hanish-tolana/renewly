@@ -111,11 +111,6 @@ npm test
 The tests cover the date maths (month ends, leap years, next occurrence), the calendar file (escaping,
 line folding, repeat rules, alerts), yearly cost totals, backup import, and the countdown ring and timeline layout.
 
-## Explainer video
-
-The video is made from [`media/explainer.html`](media/explainer.html), a page drawn with the app's own styles.
-[`media/README.md`](media/README.md) says how to render it again.
-
 ## License
 
 [MIT](LICENSE). The app uses the [Inter](https://rsms.me/inter/) typeface, under the SIL Open Font License
