@@ -1,7 +1,7 @@
 {
-  "name": "Renewly",
+  "name": "Renewly – Subscription & Expiry Reminder",
   "short_name": "Renewly",
-  "description": "Never miss a renewal or expiry date. Private, offline and free.",
+  "description": "Subscription tracker and renewal and expiry date reminder. Private, offline and free.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
