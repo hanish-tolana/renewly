@@ -1,11 +1,11 @@
 // The document vault: files attached to items are encrypted on the device with a passphrase only the user knows
 // (PBKDF2 → AES-256-GCM, through the browser's own WebCrypto) and kept in IndexedDB.
-// The passphrase is never stored; without it the files cannot be read, not even by Renewly.
+// The passphrase is never stored; without it the files cannot be read, not even by Cadentia.
 // The crypto part has no DOM so it can be tested in Node; the storage part needs a browser.
 
 export const PBKDF2_ITERATIONS = 310000;
 export const MAX_DOC_BYTES = 15 * 1024 * 1024;
-const CHECK_TEXT = 'renewly-vault-ok';
+const CHECK_TEXT = 'cadentia-vault-ok';
 const subtle = () => globalThis.crypto.subtle;
 
 export function toBase64(bytes) {
@@ -96,7 +96,7 @@ export function formatBytes(n) {
 
 // --- IndexedDB (browser only) ------------------------------------------------------------
 
-const DB_NAME = 'renewly-vault';
+const DB_NAME = 'cadentia-vault';
 const STORE = 'files';
 let dbPromise = null;
 

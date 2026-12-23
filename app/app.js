@@ -29,11 +29,14 @@ import {
   templateDraft,
   yearlyCost,
   yourShare,
+  copyDraft,
+  dueCount,
 } from './items.js';
 import { cleanRates, findDuplicates, monthlySchedule, priceChanges, savings, spendSummary, spendingReport, trialsEnding, upcomingCharges, yearlyShare } from './money.js';
 import { MAX_STATEMENT_BYTES, analyzeStatement, applyGroup, draftFromGroup } from './statement.js';
 import { STORAGE_KEY, UNREADABLE_KEY, cleanUrl, createStore, exportData, mergeItems, newId, normalizeItem, validateImport } from './store.js';
 import { MAX_DOC_BYTES, acceptedType, allFiles, createVault, decryptBytes, deleteFile, encryptBytes, formatBytes, getFile, passphraseProblem, putFile, unlockVault } from './vault.js';
+import { initSuite } from './suite.js';
 import { compactCountdown, dateAtX, ringFraction, ringTone, timelineLayout } from './view.js';
 
 initFx();
@@ -131,7 +134,7 @@ function pickStorage() {
   let s = null;
   try {
     s = window.localStorage;
-    const probe = '__renewly_probe__';
+    const probe = '__cadentia_probe__';
     s.setItem(probe, '1');
     s.removeItem(probe);
     return { storage: s, persistent: true };
@@ -847,6 +850,7 @@ function render() {
   $('#ics-all').disabled = !active.length;
   $('#ics-all-2').disabled = !active.length;
   $('#export-btn').disabled = !has;
+  showBadge(dueCount(state.items, today));
 
   if (!has) {
     heroSig = '';
@@ -872,6 +876,12 @@ function render() {
   const pool = ui.cat === 'cancelled' ? state.items.length - active.length : active.length;
   status.textContent = visible.length && visible.length !== pool ? `Showing ${visible.length} of ${pool} items.` : '';
   flushRings();
+}
+
+/** The number on the installed app's icon. Browsers without badges ignore it. */
+function showBadge(n) {
+  if (!navigator.setAppBadge) return;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 
 function clearFilters() {
@@ -976,12 +986,11 @@ function selectedReminders() {
 }
 
 function repeatValue() {
-  return $('#f-repeat').querySelector('button[aria-selected="true"]')?.dataset.value || 'none';
+  return $('#f-repeat').querySelector('button[aria-checked="true"]')?.dataset.value || 'none';
 }
 
 function syncRepeatUI() {
   const v = repeatValue();
-  for (const b of $('#f-repeat').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.getAttribute('aria-selected') === 'true'));
   $('#custom-repeat').hidden = v !== 'custom';
   $('#f-interval').max = $('#f-unit').value === 'years' ? '50' : '120';
   $('#auto-wrap').hidden = v === 'none';
@@ -1048,6 +1057,7 @@ function openItemDialog(item, draft) {
   $('#dlg-title').textContent = item ? `Edit ${item.name}` : 'Add item';
   $('#save-btn').textContent = item ? 'Save changes' : 'Add item';
   $('#quick-wrap').hidden = !!item;
+  $('#copy-btn').hidden = !item;
   itemDialog.returnValue = '';
   fillForm(
     item ||
@@ -1063,6 +1073,15 @@ function openItemDialog(item, draft) {
   if (draft && !item) $('#f-date').focus();
   else $('#f-name').focus();
 }
+
+$('#copy-btn').addEventListener('click', () => {
+  const item = state.items.find((i) => i.id === editingId);
+  if (!item) return;
+  itemDialog.close();
+  openItemDialog(null, copyDraft(item));
+  $('#f-name').focus();
+  $('#f-name').select();
+});
 
 function formError(message, field) {
   const el = $('#form-error');
@@ -1322,7 +1341,7 @@ $('#export-btn').addEventListener('click', async () => {
       vault = { ...state.meta.vault, files: [] };
     }
   }
-  download(`renewly-backup-${todayLocal()}.json`, exportData(state.items, new Date(), vault), 'application/json');
+  download(`cadentia-backup-${todayLocal()}.json`, exportData(state.items, new Date(), vault), 'application/json');
   const n = vault?.files.length || 0;
   capsule.show(n ? `Backup downloaded with ${n} encrypted ${n === 1 ? 'document' : 'documents'}. Keep it somewhere safe.` : 'Backup downloaded. Keep it somewhere safe.', { tone: 'ok' });
 });
@@ -1340,7 +1359,7 @@ $('#import-file').addEventListener('change', async (e) => {
     if (file.size > 400 * 1024 * 1024) throw new Error('too big');
     data = JSON.parse(await file.text());
   } catch {
-    capsule.show('That file could not be read. Choose a Renewly backup (.json).', { tone: 'danger', duration: 5000 });
+    capsule.show('That file could not be read. Choose a Cadentia backup (.json).', { tone: 'danger', duration: 5000 });
     return;
   }
   const { items, errors, vault } = validateImport(data, { defaultCurrency: defaultCurrency() });
@@ -1410,7 +1429,7 @@ function showRecovery() {
 function downloadCopy() {
   const copy = store.unreadableCopy();
   if (!copy) return;
-  download(`renewly-unreadable-data-${todayLocal()}.json`, copy, 'application/json');
+  download(`cadentia-unreadable-data-${todayLocal()}.json`, copy, 'application/json');
   copyDownloaded = true;
   store.release();
   showRecovery();
@@ -1465,8 +1484,8 @@ function updateNotifyUI() {
   sw.disabled = p === 'denied';
   sw.checked = p === 'granted' && !state.meta.notifyOff;
   if (p === 'denied') text.textContent = 'Notifications are blocked for this site in your browser settings. The calendar file still works.';
-  else if (sw.checked) text.textContent = 'On. Renewly notifies you once a day, when you open it and something is coming up.';
-  else text.textContent = 'When you open Renewly and something is inside its reminder window.';
+  else if (sw.checked) text.textContent = 'On. Cadentia notifies you once a day, when you open it and something is coming up.';
+  else text.textContent = 'When you open Cadentia and something is inside its reminder window.';
 }
 
 function runNotifications() {
@@ -1482,7 +1501,7 @@ function runNotifications() {
       new Notification(item.name, {
         body: st.days < 0 ? `Overdue: was due ${when}.` : `Due ${when} (${formatDate(st.date, locale)}).`,
         icon: 'icons/icon-192.png',
-        tag: `renewly-${item.id}`,
+        tag: `cadentia-${item.id}`,
       });
     } catch {
       // Some mobile browsers only allow notifications from a service worker; the calendar file still works.
@@ -1745,7 +1764,7 @@ function setupMoney() {
   });
   $('#rates-btn').addEventListener('click', openRates);
   $('#report-btn').addEventListener('click', () => {
-    download(`renewly-spending-${todayLocal()}.csv`, spendingReport(state.items, todayLocal(), { home: homeCurrency(), rates: currentRates() }), 'text/csv;charset=utf-8');
+    download(`cadentia-spending-${todayLocal()}.csv`, spendingReport(state.items, todayLocal(), { home: homeCurrency(), rates: currentRates() }), 'text/csv;charset=utf-8');
     capsule.show('Spending report downloaded: open it in any spreadsheet app', { tone: 'ok', duration: 4200 });
   });
   $('#rates-home').addEventListener('change', () => {
@@ -2246,7 +2265,7 @@ function init() {
   const exportAll = () => {
     const live = activeItems(state.items);
     if (!live.length) return;
-    exportCalendar(live, 'renewly-reminders.ics');
+    exportCalendar(live, 'cadentia-reminders.ics');
   };
   $('#ics-all').addEventListener('click', exportAll);
   $('#ics-all-2').addEventListener('click', exportAll);
@@ -2292,3 +2311,22 @@ function init() {
 }
 
 init();
+
+// ---------------------------------------------------------------- quick actions
+
+initSuite({
+  id: 'cadentia',
+  commands: () => {
+    const has = () => state.items.length > 0;
+    return [
+      { id: 'add', label: 'Add an item', hint: 'Subscription, passport, insurance, warranty', words: 'new create', run: () => openItemDialog(null) },
+      { id: 'statement', label: 'Find subscriptions in a bank statement', hint: 'CSV file, read on this device', words: 'import scan recurring', run: openStatement },
+      { label: 'Search my items', hint: 'Name, category or notes', words: 'find filter', when: has, run: () => $('#search').focus() },
+      { label: 'Put all dates in my calendar', hint: 'Calendar file with reminders', words: 'ics export google outlook apple', when: has, run: () => $('#ics-all').click() },
+      { label: 'Download a spending report', hint: 'Spreadsheet (CSV) with every item', words: 'excel export money cost', when: has, run: () => $('#report-btn').click() },
+      { label: 'Download a backup', hint: 'Everything in one file', words: 'export save', when: has, run: () => $('#export-btn').click() },
+      { label: 'Restore a backup', hint: 'Adds the items to your list', words: 'import load', run: pickBackup },
+      ...sortByUrgency(state.items, todayLocal()).map(({ item, status }) => ({ group: 'Your items', label: item.name, hint: isCancelled(item) ? 'Cancelled' : countdownText(status.days, locale), words: item.category, run: () => jumpTo(item.id) })),
+    ];
+  },
+});

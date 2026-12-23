@@ -3,9 +3,9 @@
 import { daysInMonth, isValidDate, parts } from './dates.js';
 import { CATEGORIES, MAX_CHARGES, MAX_DOCS, MAX_HISTORY, MAX_REMINDER_DAYS, MAX_SPLIT } from './items.js';
 
-export const STORAGE_KEY = 'renewly:v1';
+export const STORAGE_KEY = 'cadentia:v1';
 /** Saved data that could not be read in full is copied here before anything is saved over it. */
-export const UNREADABLE_KEY = 'renewly:v1:unreadable';
+export const UNREADABLE_KEY = 'cadentia:v1:unreadable';
 export const DATA_VERSION = 1;
 
 /** Older data shapes are upgraded here, one version at a time. */
@@ -190,7 +190,7 @@ export function validateImport(data, options) {
   let list = null;
   if (Array.isArray(data)) list = data;
   else if (data && typeof data === 'object' && Array.isArray(data.items)) list = data.items;
-  if (!list) return { items: [], errors: ['This file is not a Renewly backup.'], vault: null };
+  if (!list) return { items: [], errors: ['This file is not a Cadentia backup.'], vault: null };
   const items = [];
   const errors = [];
   list.forEach((raw, i) => {
@@ -251,7 +251,7 @@ export function mergeItems(existing, incoming) {
 }
 
 export function exportData(items, now = new Date(), vault = null) {
-  const data = { app: 'renewly', version: DATA_VERSION, exportedAt: now.toISOString(), items };
+  const data = { app: 'cadentia', version: DATA_VERSION, exportedAt: now.toISOString(), items };
   if (vault) data.vault = vault;
   return JSON.stringify(data, null, 2);
 }

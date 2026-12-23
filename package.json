@@ -1,16 +1,16 @@
 {
-  "name": "renewly",
-  "productName": "Renewly",
-  "version": "1.1.0",
+  "name": "cadentia",
+  "productName": "Cadentia",
+  "version": "2.0.0",
   "description": "A private, offline tracker for passports, insurance, warranties and subscriptions: what is coming, what it all costs, which prices went up, subscriptions found in a bank statement, and documents locked with a passphrase. Calendar reminders, no account, no server.",
   "type": "module",
   "main": "desktop/main.cjs",
   "author": "hanish-tolana",
   "license": "MIT",
-  "homepage": "https://hanish-tolana.github.io/renewly/",
+  "homepage": "https://hanish-tolana.github.io/subscription-tracker/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hanish-tolana/renewly.git"
+    "url": "https://github.com/hanish-tolana/subscription-tracker.git"
   },
   "keywords": [
     "subscription-tracker",
@@ -28,7 +28,8 @@
     "calendar",
     "offline",
     "privacy",
-    "pwa"
+    "pwa",
+    "subscription-manager"
   ],
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
@@ -50,8 +51,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "io.github.hanish-tolana.renewly",
-    "productName": "Renewly",
+    "appId": "io.github.hanish-tolana.cadentia",
+    "productName": "Cadentia",
     "files": [
       "app/**/*",
       "desktop/**/*",
@@ -70,7 +71,7 @@
           ]
         }
       ],
-      "artifactName": "Renewly-Windows-Setup.${ext}"
+      "artifactName": "Cadentia-Windows-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -86,7 +87,7 @@
         }
       ],
       "category": "public.app-category.productivity",
-      "artifactName": "Renewly-Mac.${ext}",
+      "artifactName": "Cadentia-Mac.${ext}",
       "hardenedRuntime": false,
       "identity": "-"
     }

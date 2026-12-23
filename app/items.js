@@ -308,3 +308,14 @@ export function formatMoney(amount, currency, locale) {
     return `${amount.toFixed(2)} ${currency}`;
   }
 }
+
+/** How many items need attention now: overdue, or inside their own reminder window. Shown on the app's icon. */
+export function dueCount(items, today) {
+  return activeItems(items).filter((i) => itemStatus(i, today).days <= reminderWindow(i)).length;
+}
+
+/** A new item with the same details, for "one more like this". Dates, prices paid and documents stay with the original. */
+export function copyDraft(item) {
+  const { name, category, date, repeat, autoRenew, cost, currency, split, url, remindBefore, notes } = item;
+  return { name: `${name} (copy)`, category, date, repeat: { ...repeat }, autoRenew, cost, currency, split, url, remindBefore: [...remindBefore], notes };
+}

@@ -1,31 +1,41 @@
-// Offline support: keeps a copy of the app so it opens without a connection.
-// Bump VERSION whenever app files change so visitors get the new copy.
-const VERSION = 'renewly-v2.1.0';
+// Offline support: keeps a copy of the app so it opens without internet.
+// Written by scripts/offline.mjs from the files the pages load. Run it after changing the app.
+const VERSION = 'cadentia-v2.0.0-c1f1be0f';
 const SHELL = [
   './',
-  'index.html',
-  'glass.css',
-  'styles.css',
-  'fx.js',
   'app.js',
-  'view.js',
   'dates.js',
-  'items.js',
-  'ics.js',
-  'store.js',
-  'money.js',
-  'statement.js',
-  'vault.js',
-  'manifest.webmanifest',
-  'fonts/InterVariable-latin.woff2',
   'fonts/InterVariable-latin-ext.woff2',
+  'fonts/InterVariable-latin.woff2',
+  'fx.js',
+  'glass.css',
+  'guide.js',
+  'guides/find-forgotten-subscriptions.html',
+  'guides/track-expiry-dates.html',
+  'icons/apple-touch-icon.png',
+  'icons/favicon-32.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png',
-  'icons/favicon-32.png',
+  'ics.js',
+  'index.html',
+  'items.js',
+  'manifest.webmanifest',
   'media/explainer-poster.jpg',
+  'media/explainer.vtt',
+  'money.js',
+  'statement.js',
+  'store.js',
+  'styles.css',
+  'suite.css',
+  'suite.js',
+  'theme.js',
+  'vault.js',
+  'view.js',
 ];
+// ---- end of the generated part
+
+const APP = VERSION.slice(0, VERSION.indexOf('-v') + 2);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,36 +51,29 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('renewly-') && k !== VERSION).map((k) => caches.delete(k))))
+      // Only this app's old copies: the other apps live on the same address and share this storage.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(APP) && k !== VERSION && !k.endsWith('inbox')).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
-// Serve from the cache straight away, and refresh the cached copy in the background.
-// The explainer video (media/) is never cached: it is large, and browsers fetch it in ranges.
+// Answers from the saved copy, all from one version, so old and new files never mix. A new version
+// arrives as a new sw.js, which the browser looks for each time the app opens.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // The video is large and streamed in ranges, so it always comes from the network. Its poster image is kept offline.
-  if (url.pathname.endsWith('.mp4')) return;
-
+  // The video is large and streamed in ranges, so it always comes from the network.
+  if (request.method !== 'GET' || request.headers.has('range') || url.pathname.endsWith('.mp4')) return;
   event.respondWith(
     caches.open(VERSION).then(async (cache) => {
-      const key = request.mode === 'navigate' ? 'index.html' : request;
-      const cached = await cache.match(key, { ignoreSearch: true });
-      const network = fetch(request)
-        .then((response) => {
-          if (response.status === 200 && response.type === 'basic') cache.put(key, response.clone());
-          return response;
-        })
-        .catch(() => cached);
-      if (cached) {
-        event.waitUntil(network.catch(() => {}));
-        return cached;
+      const saved = await cache.match(request, { ignoreSearch: true });
+      if (saved) return saved;
+      try {
+        return await fetch(request);
+      } catch {
+        return (request.mode === 'navigate' && (await cache.match('index.html'))) || Response.error();
       }
-      return network.then((r) => r || Response.error());
     }),
   );
 });

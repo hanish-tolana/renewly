@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="app/icons/icon-192.png" width="96" height="96" alt="Renewly icon">
+  <img src="app/icons/icon-192.png" width="96" height="96" alt="Cadentia icon">
 </p>
 
-<h1 align="center">Renewly: subscription tracker and renewal and expiry date reminder</h1>
+<h1 align="center">Cadentia: subscription tracker and renewal and expiry date reminder</h1>
 
 <p align="center">
-  <a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the 49-second explainer: countdown rings tick down, a liquid-glass date lens glides across the year, and the money view adds up what it all costs"></a><br>
-  <sub><a href="https://hanish-tolana.github.io/renewly/media/explainer.mp4">▶ Watch the 49-second explainer</a></sub>
+  <a href="https://hanish-tolana.github.io/subscription-tracker/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the 47-second explainer: countdown rings tick down, a liquid-glass date lens glides across the year, and the money view adds up what it all costs"></a><br>
+  <sub><a href="https://hanish-tolana.github.io/subscription-tracker/media/explainer.mp4">▶ Watch the 47-second explainer</a></sub>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## Use it now
 
-**[Open Renewly in your browser →](https://hanish-tolana.github.io/renewly/)**
+**[Open Cadentia in your browser →](https://hanish-tolana.github.io/subscription-tracker/)**
 
 It works on phones, tablets and computers. There is no account and no sign-up. On a phone you can
 use your browser's *Add to Home Screen* to install it like an app. It keeps working offline.
@@ -26,8 +26,8 @@ use your browser's *Add to Home Screen* to install it like an app. It keeps work
 
 | System  | Download |
 | ------- | -------- |
-| Windows | [Renewly-Windows-Setup.exe](https://github.com/hanish-tolana/renewly/releases/latest/download/Renewly-Windows-Setup.exe) |
-| Mac     | [Renewly-Mac.dmg](https://github.com/hanish-tolana/renewly/releases/latest/download/Renewly-Mac.dmg) (Apple silicon and Intel) |
+| Windows | [Cadentia-Windows-Setup.exe](https://github.com/hanish-tolana/subscription-tracker/releases/latest/download/Cadentia-Windows-Setup.exe) |
+| Mac     | [Cadentia-Mac.dmg](https://github.com/hanish-tolana/subscription-tracker/releases/latest/download/Cadentia-Mac.dmg) (Apple silicon and Intel) |
 
 The desktop apps are not code-signed yet, so your computer will warn you the first time:
 
@@ -48,11 +48,14 @@ The desktop apps are not code-signed yet, so your computer will warn you the fir
 - **Know what it all costs.** Add a cost and the money view shows your spend per month or per year, split by category,
   a bar for each of the next 12 months, the charges due in the next 30 days, prices that went up since you started
   tracking, free trials about to end, and what cancelling has saved you.
-- **Find subscriptions in a bank statement.** Drop in a CSV export from your bank or card. Renewly reads it on your
+- **Find subscriptions in a bank statement.** Drop in a CSV export from your bank or card. Cadentia reads it on your
   device, spots charges that come back monthly, quarterly or yearly, and offers them as items with the real price,
   the last charge date and the next one. Charges that match something you already track update it instead.
 - **Price history.** Every price change is kept, whether you typed it or a statement found it, so a card can say
   "+16% since Mar 2026".
+- **Duplicate an item** to add a similar one in seconds, and see on the app icon how many items need attention (where the
+  system supports badges).
+- **Quick actions**: press Ctrl+K (⌘K on a Mac) to find any action by typing. Light, dark or automatic colours.
 - **Cancel, and see the saving.** Mark a subscription cancelled and it leaves the countdowns and the calendar but keeps
   its history, with the yearly amount you no longer pay. Bring it back any time.
 - **Free trials, shared costs and manage links.** Flag a trial so the date reads "Trial ends", say how many people share
@@ -74,7 +77,7 @@ The desktop apps are not code-signed yet, so your computer will warn you the fir
 
 ## How reminders work
 
-Renewly has no server, so it cannot send you messages by itself. Your own calendar does that job:
+Cadentia has no server, so it cannot send you messages by itself. Your own calendar does that job:
 
 1. Click **Calendar** on an item, or **Add all to calendar**, to download a `.ics` calendar file.
 2. Open the file. Apple Calendar and Outlook import it straight away. For Google Calendar, use
@@ -82,21 +85,21 @@ Renewly has no server, so it cannot send you messages by itself. Your own calend
 3. Each date becomes an all-day event with an alert at 09:00 for every reminder you chose, for example 30 days and 7 days before.
    Repeating items repeat in your calendar too.
 
-Your calendar reminds you even when Renewly is closed. Google Calendar may replace the alerts in the file with
+Your calendar reminds you even when Cadentia is closed. Google Calendar may replace the alerts in the file with
 your default notification settings when it imports.
 
 If you change an item later, download its calendar file again and import it. Each item keeps the same event ID,
 which lets many calendar apps update the existing event. If yours adds a second copy, delete the old one.
 
-You can also turn on **notifications** in Renewly. When you open the app, it notifies you once a day about
+You can also turn on **notifications** in Cadentia. When you open the app, it notifies you once a day about
 anything inside its reminder window.
 
 ## How the statement import works
 
 1. In your bank's or card's website or app, export a statement as a CSV file (usually under *Download*, *Export* or
    *Statements*). Three months or more works best, because a charge has to appear at least twice to count as recurring.
-2. In Renewly, open **Import a bank statement** and choose the file, or drop it on the page.
-3. Renewly works out which columns hold the date, the amount and the description, groups charges by merchant, and keeps
+2. In Cadentia, open **Import a bank statement** and choose the file, or drop it on the page.
+3. Cadentia works out which columns hold the date, the amount and the description, groups charges by merchant, and keeps
    the groups that come back on a regular rhythm: monthly, every 2 or 3 months, twice a year or yearly. Money coming in
    is ignored.
 4. Untick anything that is not a subscription, fix a name or a category if you like, and add them. A charge that
@@ -110,19 +113,34 @@ Statements with unusual layouts may not be read; the message says what was found
 Each item can hold up to 20 images or PDFs. The first time you attach one, you choose a passphrase. A key made from
 it (PBKDF2, 310,000 rounds) encrypts every file with AES-256-GCM through the browser's own Web Crypto API before it is
 stored in the browser's IndexedDB. The passphrase is never saved: it stays in memory until you lock the documents or
-close the page, so if you forget it, nobody can open the files, Renewly included. Backups carry the encrypted files
+close the page, so if you forget it, nobody can open the files, Cadentia included. Backups carry the encrypted files
 and restore them into a browser that uses the same passphrase.
 
 ## Privacy
 
-Everything you enter is saved only in your browser's local storage, on your device. Renewly has no account, no server,
+Everything you enter is saved only in your browser's local storage, on your device. Cadentia has no account, no server,
 no analytics and no trackers, and it makes no network requests apart from loading its own files. Bank statements are read
 on your device and are not stored. Attached documents are encrypted before they are saved. Exchange rates are the ones
-you type, because Renewly never fetches anything. Notes you write on an item are included in the calendar file when you
+you type, because Cadentia never fetches anything. Notes you write on an item are included in the calendar file when you
 export it, so leave secrets out of notes you plan to put in a shared calendar.
 
 Clearing your browser data deletes your list, so download a backup now and then. If the list saved in your browser
-ever can't be read, Renewly keeps a copy of it and offers it as a download, instead of saving over it.
+ever can't be read, Cadentia keeps a copy of it and offers it as a download, instead of saving over it.
+
+<!-- links -->
+## Guides
+
+- [Find subscriptions you forgot](https://hanish-tolana.github.io/subscription-tracker/guides/find-forgotten-subscriptions.html)
+- [Track passport and warranty dates](https://hanish-tolana.github.io/subscription-tracker/guides/track-expiry-dates.html)
+
+## More free apps
+
+- [Photonym](https://github.com/hanish-tolana/photo-metadata-remover): EXIF Remover & Image Resizer
+- [Heliogram](https://github.com/hanish-tolana/qr-file-transfer): Offline QR File Transfer & QR Code Generator
+- [Covenara](https://github.com/hanish-tolana/grc-compliance-tracker): GRC Compliance Tracker
+- [Drawgate](https://github.com/hanish-tolana/usb-port-blocker): USB Port Blocker & Data Leak Prevention
+- [Hushpoint](https://github.com/hanish-tolana/env-secret-scanner): .env Checker & Secret Scanner
+<!-- /links -->
 
 ## License
 

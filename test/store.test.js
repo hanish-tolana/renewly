@@ -62,7 +62,7 @@ test('one-time items cannot auto-renew; unsafe ids are replaced', () => {
 
 test('import accepts our export format and bare arrays, and reports bad rows', () => {
   const good = { id: 'a', name: 'A', date: '2027-01-01' };
-  const r1 = validateImport({ app: 'renewly', version: 1, items: [good, { name: 'bad' }] });
+  const r1 = validateImport({ app: 'cadentia', version: 1, items: [good, { name: 'bad' }] });
   assert.equal(r1.items.length, 1);
   assert.equal(r1.errors.length, 1);
   assert.match(r1.errors[0], /^Item 2:/);
@@ -98,7 +98,7 @@ test('export → import round trip', () => {
   const items = [normalizeItem({ id: 'a', name: 'A', date: '2027-01-01', cost: 5, currency: 'INR' }).item];
   const json = exportData(items, new Date(Date.UTC(2026, 11, 20)));
   const parsed = JSON.parse(json);
-  assert.equal(parsed.app, 'renewly');
+  assert.equal(parsed.app, 'cadentia');
   assert.equal(parsed.exportedAt, '2026-12-20T00:00:00.000Z');
   assert.deepEqual(validateImport(parsed).items, items);
 });

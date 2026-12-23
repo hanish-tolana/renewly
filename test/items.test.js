@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  copyDraft,
   currencyForLocale,
+  dueCount,
   dueForNotification,
   itemStatus,
   markRenewed,
@@ -190,4 +192,26 @@ test('notifications come most urgent first, so a capped list keeps the overdue o
     item({ id: 'over', date: '2026-12-01' }),
   ];
   assert.deepEqual(dueForNotification(items, TODAY, {}).map((i) => i.id), ['over', 'soon', 'later']);
+});
+
+test('the icon badge counts what is overdue or inside its reminder window', () => {
+  const items = [
+    item({ id: 'late', date: '2026-12-01' }),
+    item({ id: 'soon', date: '2027-01-10' }),
+    item({ id: 'far', date: '2027-06-01' }),
+    item({ id: 'gone', date: '2026-12-21', status: 'cancelled' }),
+  ];
+  assert.equal(dueCount(items, TODAY), 2);
+  assert.equal(dueCount([], TODAY), 0);
+});
+
+test('a duplicate starts fresh and shares nothing with the original', () => {
+  const a = item({ id: 'a', name: 'Stream', cost: 9, repeat: { unit: 'month', interval: 1 }, history: [{ date: TODAY, cost: 8 }], docs: [{ id: 'd' }] });
+  const b = copyDraft(a);
+  assert.equal(b.name, 'Stream (copy)');
+  for (const k of ['id', 'history', 'docs', 'charges', 'status']) assert.equal(k in b, false, k);
+  b.remindBefore.push(1);
+  b.repeat.interval = 9;
+  assert.deepEqual(a.remindBefore, [30, 7]);
+  assert.equal(a.repeat.interval, 1);
 });

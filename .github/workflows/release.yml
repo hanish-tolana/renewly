@@ -61,5 +61,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" out/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Renewly ${GITHUB_REF_NAME#v} – Subscription & Expiry Reminder" \
+            --title "Cadentia ${GITHUB_REF_NAME#v} – Subscription & Expiry Reminder" \
             --generate-notes

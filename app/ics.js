@@ -90,7 +90,7 @@ function describe(item, locale) {
     lines.push(`Cost: ${formatMoney(item.cost, item.currency || 'USD', locale)}`);
   }
   if (item.notes) lines.push('', item.notes);
-  lines.push('', 'Added from Renewly');
+  lines.push('', 'Added from Cadentia');
   return lines.join('\n');
 }
 
@@ -103,7 +103,7 @@ function reminderText(item, n) {
 export function eventLines(item, { now = new Date(), locale } = {}) {
   const lines = [
     'BEGIN:VEVENT',
-    `UID:${item.id}@renewly`,
+    `UID:${item.id}@cadentia`,
     `DTSTAMP:${utcStamp(now)}`,
     `DTSTART;VALUE=DATE:${compactDate(item.date)}`,
     `DTEND;VALUE=DATE:${compactDate(addDays(item.date, 1))}`,
@@ -129,11 +129,11 @@ export function eventLines(item, { now = new Date(), locale } = {}) {
 }
 
 /** A complete calendar file for the given items. */
-export function buildCalendar(items, { now = new Date(), locale, name = 'Renewly' } = {}) {
+export function buildCalendar(items, { now = new Date(), locale, name = 'Cadentia' } = {}) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Renewly//Renewly 1.0//EN',
+    'PRODID:-//Cadentia//Cadentia 1.0//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(name)}`,

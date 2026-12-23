@@ -524,7 +524,7 @@ export function analyzeStatement(text, { today, locale = 'en', currency = null, 
   const col = detectColumns(rows, { locale });
   if (!col) return { error: 'Could not find the date, amount and description columns. Export the statement as CSV from your bank and try again.' };
   const { list, skipped } = readTransactions(rows, col, { currency });
-  if (!list.length) return { error: 'No spending found in this file. Renewly looks at money going out, not deposits.' };
+  if (!list.length) return { error: 'No spending found in this file. Cadentia looks at money going out, not deposits.' };
   const groups = findRecurring(list, today).map((g) => ({ ...g, match: matchItem(g, items) }));
   const dates = list.map((t) => t.date);
   return {

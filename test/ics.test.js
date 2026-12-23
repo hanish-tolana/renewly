@@ -101,7 +101,7 @@ test('builds a valid calendar with CRLF, all-day events, RRULE and alarms', () =
   assert.match(text, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\nPRODID:/);
   assert.equal((text.match(/BEGIN:VEVENT/g) || []).length, 2);
   assert.equal((text.match(/END:VEVENT/g) || []).length, 2);
-  assert.match(text, /UID:abc-123@renewly\r\n/);
+  assert.match(text, /UID:abc-123@cadentia\r\n/);
   assert.match(text, /DTSTAMP:20261220T083000Z\r\n/);
   assert.match(text, /DTSTART;VALUE=DATE:20270331\r\nDTEND;VALUE=DATE:20270401\r\n/);
   assert.match(text, /SUMMARY:Car insurance\\, Policy\\; "Gold" renewal due\r\n/);
