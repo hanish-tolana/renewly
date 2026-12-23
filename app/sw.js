@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without internet.
 // Written by scripts/offline.mjs from the files the pages load. Run it after changing the app.
-const VERSION = 'cadentia-v2.0.0-c1f1be0f';
+const VERSION = 'cadentia-v2.0.0-e1a620cf';
 const SHELL = [
   './',
   'app.js',
