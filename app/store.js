@@ -6,6 +6,9 @@ import { CATEGORIES, MAX_CHARGES, MAX_DOCS, MAX_HISTORY, MAX_REMINDER_DAYS, MAX_
 export const STORAGE_KEY = 'cadentia:v1';
 /** Saved data that could not be read in full is copied here before anything is saved over it. */
 export const UNREADABLE_KEY = 'cadentia:v1:unreadable';
+/** Where the app saved its data while it was called Renewly (before 2.0.0). */
+export const OLD_STORAGE_KEY = 'renewly:v1';
+export const OLD_UNREADABLE_KEY = 'renewly:v1:unreadable';
 export const DATA_VERSION = 1;
 
 /** Older data shapes are upgraded here, one version at a time. */
@@ -258,6 +261,21 @@ export function exportData(items, now = new Date(), vault = null) {
 
 const hasItems = (d) => Array.isArray(d) || (!!d && typeof d === 'object' && Array.isArray(d.items));
 
+/** Reads saved text: { items, meta, whole }, where `whole` is false if anything in it was lost, or null if it is no list. */
+function parseSaved(text, options) {
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (hasItems(data)) data = migrate(data);
+  if (!hasItems(data)) return null;
+  const { items, errors } = validateImport(data, options);
+  const meta = data.meta && typeof data.meta === 'object' ? data.meta : {};
+  return { items, meta, whole: !errors.length && !(Number(data.version) > DATA_VERSION) };
+}
+
 /**
  * Wraps a Storage-like object ({ getItem, setItem, removeItem }).
  * read() keeps a copy of saved data it cannot read in full (bad JSON, the wrong shape, items it has to drop,
@@ -285,23 +303,66 @@ export function createStore(storage = globalThis.localStorage, options = {}) {
       return empty;
     }
     if (!text) return empty;
-    let data = null;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = null;
-    }
-    if (hasItems(data)) data = migrate(data);
-    if (!hasItems(data)) {
+    const saved = parseSaved(text, options);
+    if (!saved?.whole) keepUnreadable(text);
+    if (!saved) return { ...empty, unreadable: true };
+    const result = { version: DATA_VERSION, items: saved.items, meta: saved.meta };
+    if (!saved.whole) result.unreadable = true;
+    return result;
+  }
+
+  /**
+   * Moves a list saved under the app's previous name into `state` ({ items, meta }) and saves it.
+   * The old entry is removed only after the new one is safely written; if that fails, it stays and is tried again
+   * at the next start. Returns null when there is nothing to move, otherwise { state, added, saved, unreadable }.
+   */
+  function bringOver(state) {
+    const get = (key) => {
+      try {
+        return storage?.getItem(key) ?? null;
+      } catch {
+        return null;
+      }
+    };
+    const drop = (key) => {
+      try {
+        storage.removeItem(key);
+      } catch {
+        /* it stays, and is merged again next time */
+      }
+    };
+    // There is room for one unreadable copy. While it is taken, anything else that needs it waits where it is.
+    const rescue = (key, text) => {
+      if (unreadableCopy() !== null) return false;
       keepUnreadable(text);
-      return { ...empty, unreadable: true };
+      if (canSave()) drop(key);
+      return true;
+    };
+
+    let result = null;
+    const text = get(OLD_STORAGE_KEY);
+    const old = text ? parseSaved(text, options) : null;
+    if (text && !old) {
+      if (rescue(OLD_STORAGE_KEY, text)) result = { state, added: 0, saved: true, unreadable: true };
+    } else if (old && (old.whole || unreadableCopy() === null)) {
+      if (!old.whole) keepUnreadable(text);
+      const merged = mergeItems(state.items, old.items);
+      const next = { items: merged.items, meta: { ...old.meta, ...state.meta } };
+      // Two vaults have two passphrases. This app's own stays in use; the other one's settings are kept, not lost.
+      const vault = old.meta.vault;
+      if (vault && state.meta.vault && vault.salt !== state.meta.vault.salt) next.meta.otherVault = vault;
+      result = { state: next, added: merged.added, saved: false, unreadable: !old.whole };
+      try {
+        write(next);
+        result.saved = true;
+        drop(OLD_STORAGE_KEY);
+      } catch {
+        /* no room, or blocked: the old entry stays */
+      }
     }
-    const { items, errors } = validateImport(data, options);
-    const meta = data.meta && typeof data.meta === 'object' ? data.meta : {};
-    const result = { version: DATA_VERSION, items, meta };
-    if (errors.length || Number(data.version) > DATA_VERSION) {
-      keepUnreadable(text);
-      result.unreadable = true;
+    const oldUnreadable = get(OLD_UNREADABLE_KEY);
+    if (oldUnreadable && rescue(OLD_UNREADABLE_KEY, oldUnreadable)) {
+      result = { state, added: 0, saved: true, ...result, unreadable: true };
     }
     return result;
   }
@@ -339,5 +400,5 @@ export function createStore(storage = globalThis.localStorage, options = {}) {
     }
   }
 
-  return { read, write, canSave, unreadableCopy, keepUnreadable, release, discardUnreadable };
+  return { read, write, bringOver, canSave, unreadableCopy, keepUnreadable, release, discardUnreadable };
 }

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  OLD_STORAGE_KEY,
+  OLD_UNREADABLE_KEY,
   STORAGE_KEY,
   UNREADABLE_KEY,
   createStore,
@@ -253,4 +255,102 @@ test('a backup can carry the document vault, cleaned', () => {
   assert.equal(validateImport({ items: [], vault: { salt: 'x' } }).vault, null);
   assert.equal(validateImport({ items: [] }).vault, null);
   assert.ok(JSON.parse(exportData([], new Date(), { salt: 'a', check: 'b', files: [] })).vault);
+});
+
+// --- the list from when the app was called Renewly
+
+function movable(initial, { full = false } = {}) {
+  const s = memoryStorage(initial);
+  const set = s.setItem;
+  s.setItem = (k, v) => {
+    if (full) throw new Error('QuotaExceededError');
+    set(k, v);
+  };
+  s.removeItem = (k) => delete s.data[k];
+  return s;
+}
+const saved = (items, meta = {}) => JSON.stringify({ version: 1, items, meta });
+const thing = (id, more = {}) => ({ id, name: `Item ${id}`, date: '2027-01-01', updatedAt: 100, createdAt: 1, ...more });
+const start = (storage) => {
+  const store = createStore(storage);
+  const { items, meta } = store.read();
+  return { store, moved: store.bringOver({ items, meta }) };
+};
+
+test('a Renewly list moves in once, with its settings', () => {
+  const storage = movable({ [OLD_STORAGE_KEY]: saved([thing('a'), thing('b')], { currency: 'EUR', vault: { salt: 's', check: 'c' } }) });
+  const { store, moved } = start(storage);
+  assert.equal(moved.added, 2);
+  assert.equal(moved.saved, true);
+  assert.equal(moved.unreadable, false);
+  assert.ok(!(OLD_STORAGE_KEY in storage.data), 'the old entry is gone once the new one is saved');
+  const now = store.read();
+  assert.deepEqual(now.items.map((i) => i.id), ['a', 'b']);
+  assert.deepEqual(now.meta, { currency: 'EUR', vault: { salt: 's', check: 'c' } });
+  store.write({ items: [now.items[0]], meta: now.meta });
+  assert.equal(start(storage).moved, null, 'a deleted item does not come back');
+});
+
+test('nothing to move: nothing happens', () => {
+  const storage = movable({ [STORAGE_KEY]: saved([thing('a')]) });
+  const before = { ...storage.data };
+  assert.equal(start(storage).moved, null);
+  assert.deepEqual(storage.data, before);
+  assert.equal(createStore(null).bringOver({ items: [], meta: {} }), null);
+});
+
+test('moving joins a list already started, whose settings and newer items win', () => {
+  const storage = movable({
+    [STORAGE_KEY]: saved([thing('a', { name: 'Newer', updatedAt: 900 }), thing('c')], { currency: 'USD', vault: { salt: 'mine', check: 'x' } }),
+    [OLD_STORAGE_KEY]: saved([thing('a', { name: 'Older' }), thing('b')], { currency: 'EUR', home: 'EUR', vault: { salt: 'old', check: 'y' } }),
+  });
+  const { store, moved } = start(storage);
+  assert.equal(moved.added, 1);
+  const { items, meta } = store.read();
+  assert.deepEqual(items.map((i) => i.name), ['Newer', 'Item c', 'Item b']);
+  assert.equal(meta.currency, 'USD');
+  assert.equal(meta.home, 'EUR');
+  assert.equal(meta.vault.salt, 'mine');
+  assert.equal(meta.otherVault.salt, 'old', 'the settings of a second vault are kept');
+});
+
+test('with no room to save, the old list is shown and stays where it is', () => {
+  const text = saved([thing('a')]);
+  const storage = movable({ [OLD_STORAGE_KEY]: text }, { full: true });
+  const { moved } = start(storage);
+  assert.equal(moved.saved, false);
+  assert.equal(moved.state.items.length, 1);
+  assert.deepEqual(storage.data, { [OLD_STORAGE_KEY]: text });
+});
+
+test('an old list that is damaged is kept as a copy, never lost', () => {
+  const broken = movable({ [OLD_STORAGE_KEY]: '{broken' });
+  assert.equal(start(broken).moved.unreadable, true);
+  assert.deepEqual(broken.data, { [UNREADABLE_KEY]: '{broken' });
+
+  const text = saved([thing('a'), { name: 'no date' }]);
+  const partly = movable({ [OLD_STORAGE_KEY]: text });
+  const { moved } = start(partly);
+  assert.equal(moved.added, 1);
+  assert.equal(moved.unreadable, true);
+  assert.equal(partly.data[UNREADABLE_KEY], text);
+  assert.ok(!(OLD_STORAGE_KEY in partly.data));
+
+  // The place for a copy is taken: the old list waits until the user has dealt with that one.
+  const taken = movable({ [UNREADABLE_KEY]: 'first', [OLD_STORAGE_KEY]: text });
+  const later = start(taken);
+  assert.equal(later.moved, null);
+  assert.equal(taken.data[OLD_STORAGE_KEY], text);
+  assert.equal(taken.data[UNREADABLE_KEY], 'first');
+  later.store.discardUnreadable();
+  assert.equal(start(taken).moved.added, 1);
+});
+
+test('the copy of unreadable data from Renewly moves too', () => {
+  const storage = movable({ [OLD_STORAGE_KEY]: saved([thing('a')]), [OLD_UNREADABLE_KEY]: 'old copy' });
+  const { moved } = start(storage);
+  assert.equal(moved.added, 1);
+  assert.equal(moved.unreadable, true);
+  assert.equal(storage.data[UNREADABLE_KEY], 'old copy');
+  assert.ok(!(OLD_UNREADABLE_KEY in storage.data));
 });

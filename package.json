@@ -1,7 +1,7 @@
 {
   "name": "cadentia",
   "productName": "Cadentia",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A private, offline tracker for passports, insurance, warranties and subscriptions: what is coming, what it all costs, which prices went up, subscriptions found in a bank statement, and documents locked with a passphrase. Calendar reminders, no account, no server.",
   "type": "module",
   "main": "desktop/main.cjs",
@@ -36,7 +36,8 @@
     "start": "electron .",
     "dist": "electron-builder --publish never",
     "qc": "node scripts/qc.mjs",
-    "smoke": "electron scripts/smoke.cjs"
+    "smoke": "electron scripts/smoke.cjs",
+    "smoke:moved": "node scripts/smoke-moved.cjs"
   },
   "desktop": {
     "width": 1100,
@@ -44,7 +45,14 @@
     "background": "#06070b",
     "permissions": [
       "notifications"
-    ]
+    ],
+    "movedFrom": {
+      "folder": "Renewly",
+      "keys": [
+        "renewly:v1",
+        "renewly:v1:unreadable"
+      ]
+    }
   },
   "devDependencies": {
     "electron": "^45.8.2",

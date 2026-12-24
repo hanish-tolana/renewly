@@ -6,6 +6,7 @@
 export const PBKDF2_ITERATIONS = 310000;
 export const MAX_DOC_BYTES = 15 * 1024 * 1024;
 const CHECK_TEXT = 'cadentia-vault-ok';
+const OLD_CHECK_TEXT = 'renewly-vault-ok'; // vaults made before 2.0.0, when the app was called Renewly
 const subtle = () => globalThis.crypto.subtle;
 
 export function toBase64(bytes) {
@@ -76,7 +77,7 @@ export async function unlockVault(passphrase, settings) {
     return null;
   }
   const plain = await decryptBytes(key, { iv, data });
-  return plain && new TextDecoder().decode(plain) === CHECK_TEXT ? key : null;
+  return plain && [CHECK_TEXT, OLD_CHECK_TEXT].includes(new TextDecoder().decode(plain)) ? key : null;
 }
 
 /** Only images and PDFs are attached: the kinds of file a passport scan or a policy comes as. */
@@ -97,6 +98,7 @@ export function formatBytes(n) {
 // --- IndexedDB (browser only) ------------------------------------------------------------
 
 const DB_NAME = 'cadentia-vault';
+const OLD_DB_NAME = 'renewly-vault';
 const STORE = 'files';
 let dbPromise = null;
 
@@ -139,6 +141,49 @@ export const getFile = (id) => run('readonly', (s) => s.get(id));
 export const deleteFile = (id) => run('readwrite', (s) => s.delete(id));
 export const allFiles = () => run('readonly', (s) => s.getAll());
 export const clearFiles = () => run('readwrite', (s) => s.clear());
+
+/** Opens the vault from before 2.0.0, or gives null when there is none (looking must not create an empty one). */
+function openOldDb() {
+  return new Promise((resolve, reject) => {
+    const req = globalThis.indexedDB.open(OLD_DB_NAME);
+    let none = false;
+    req.onupgradeneeded = () => {
+      none = true;
+      req.transaction.abort();
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => (none ? resolve(null) : reject(req.error));
+  });
+}
+
+/**
+ * Moves the encrypted files saved under the app's previous name into this vault, one at a time.
+ * The old vault is deleted only when every file has arrived. Returns how many were moved.
+ */
+export async function bringOverFiles() {
+  const old = await openOldDb();
+  if (!old) return 0;
+  let moved = 0;
+  try {
+    if (old.objectStoreNames.contains(STORE)) {
+      const ask = (fn) =>
+        new Promise((resolve, reject) => {
+          const req = fn(old.transaction(STORE, 'readonly').objectStore(STORE));
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      for (const id of await ask((s) => s.getAllKeys())) {
+        if (await getFile(id)) continue;
+        await putFile(await ask((s) => s.get(id)));
+        moved += 1;
+      }
+    }
+  } finally {
+    old.close();
+  }
+  globalThis.indexedDB.deleteDatabase(OLD_DB_NAME);
+  return moved;
+}
 
 /** Roughly how much the vault takes on disk. */
 export async function vaultSize() {

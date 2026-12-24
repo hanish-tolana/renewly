@@ -54,6 +54,8 @@ jobs:
         run: node node_modules/electron/install.js
       - name: Open the app and look for errors
         run: npm run smoke
+      - name: A list saved before the app was renamed comes along
+        run: npm run smoke:moved
       - name: Build the real installer (same command as a release)
         run: npx electron-builder --publish never
         env:

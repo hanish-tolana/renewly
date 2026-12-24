@@ -124,6 +124,9 @@ on your device and are not stored. Attached documents are encrypted before they 
 you type, because Cadentia never fetches anything. Notes you write on an item are included in the calendar file when you
 export it, so leave secrets out of notes you plan to put in a shared calendar.
 
+If you used this app when it was called Renewly, your list and locked documents move over by themselves the first time you
+open Cadentia in the same browser, or on the same computer with the desktop app.
+
 Clearing your browser data deletes your list, so download a backup now and then. If the list saved in your browser
 ever can't be read, Cadentia keeps a copy of it and offers it as a download, instead of saving over it.
 

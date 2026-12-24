@@ -33,3 +33,14 @@ test('passphrase rules and file types', () => {
   assert.equal(formatBytes(2048), '2 KB');
   assert.equal(formatBytes(3 * 1024 * 1024), '3.0 MB');
 });
+
+test('a vault made when the app was called Renewly opens with its passphrase', async () => {
+  const { settings } = await createVault('correct horse battery');
+  const key = await deriveKey('correct horse battery', fromBase64(settings.salt));
+  const check = await encryptBytes(key, new TextEncoder().encode('renewly-vault-ok'));
+  const old = { salt: settings.salt, check: `${check.iv}.${check.data}` };
+  assert.ok(await unlockVault('correct horse battery', old));
+  assert.equal(await unlockVault('wrong passphrase', old), null);
+  const other = await encryptBytes(key, new TextEncoder().encode('something else'));
+  assert.equal(await unlockVault('correct horse battery', { salt: settings.salt, check: `${other.iv}.${other.data}` }), null);
+});

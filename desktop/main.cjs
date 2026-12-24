@@ -15,6 +15,7 @@ const SCHEME = 'app';
 const ORIGIN = `${SCHEME}://local`;
 const cfg = pkg.desktop || {};
 const allowedPermissions = new Set(cfg.permissions || []);
+const oldData = cfg.movedFrom ? require('./old-data.cjs') : null; // the app had another name before
 
 // Serve the web app from a private, secure origin so ES modules, fetch and storage behave like on the web.
 // "stream" lets <video> play from it (without it the explainer video never loads).
@@ -58,8 +59,6 @@ function createWindow() {
     },
   });
 
-  win.once('ready-to-show', () => win.show());
-
   // Links to other sites open in the user's normal browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isSafeExternal(url)) shell.openExternal(url);
@@ -85,7 +84,14 @@ function createWindow() {
     });
   }
 
-  win.loadURL(`${ORIGIN}/index.html`);
+  const open = () => {
+    if (win.isDestroyed()) return;
+    win.once('ready-to-show', () => win.show());
+    win.loadURL(`${ORIGIN}/index.html`);
+  };
+  // Whatever happens to the old data, the app opens.
+  if (oldData) oldData.bringOver(win, cfg.movedFrom, SCHEME, ORIGIN).catch((e) => console.warn(`Old data was not brought over: ${e.message}`)).then(open);
+  else open();
   return win;
 }
 
@@ -102,6 +108,7 @@ app.whenReady().then(async () => {
   protocol.handle(SCHEME, async (request) => {
     const { host, pathname } = new URL(request.url);
     if (host !== 'local') return new Response('Not found', { status: 404 });
+    if (oldData && pathname === oldData.PAGE) return oldData.blank();
     let rel;
     try {
       rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);

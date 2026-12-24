@@ -23,6 +23,7 @@ app.on('web-contents-created', (_event, wc) => {
   wc.on('render-process-gone', (_e, details) => problems.push(`window crashed (${details.reason})`));
   wc.on('preload-error', (_e, _p, error) => problems.push(`preload error: ${error.message}`));
   wc.on('did-finish-load', () => {
+    if (wc.getURL().endsWith('/_old-data')) return; // the empty page that reads data from before a rename
     loaded = true;
     setTimeout(async () => {
       try {

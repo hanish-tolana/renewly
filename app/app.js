@@ -34,8 +34,8 @@ import {
 } from './items.js';
 import { cleanRates, findDuplicates, monthlySchedule, priceChanges, savings, spendSummary, spendingReport, trialsEnding, upcomingCharges, yearlyShare } from './money.js';
 import { MAX_STATEMENT_BYTES, analyzeStatement, applyGroup, draftFromGroup } from './statement.js';
-import { STORAGE_KEY, UNREADABLE_KEY, cleanUrl, createStore, exportData, mergeItems, newId, normalizeItem, validateImport } from './store.js';
-import { MAX_DOC_BYTES, acceptedType, allFiles, createVault, decryptBytes, deleteFile, encryptBytes, formatBytes, getFile, passphraseProblem, putFile, unlockVault } from './vault.js';
+import { OLD_STORAGE_KEY, STORAGE_KEY, UNREADABLE_KEY, cleanUrl, createStore, exportData, mergeItems, newId, normalizeItem, validateImport } from './store.js';
+import { MAX_DOC_BYTES, acceptedType, allFiles, bringOverFiles, createVault, decryptBytes, deleteFile, encryptBytes, formatBytes, getFile, passphraseProblem, putFile, unlockVault } from './vault.js';
 import { initSuite } from './suite.js';
 import { compactCountdown, dateAtX, ringFraction, ringTone, timelineLayout } from './view.js';
 
@@ -142,7 +142,7 @@ function pickStorage() {
     // Full (the quota is shared with other apps on this origin) or blocked. A saved list is still shown;
     // saving then reports the error instead of the list looking empty.
     try {
-      if (s && s.getItem(STORAGE_KEY) !== null) return { storage: s, persistent: false };
+      if (s && (s.getItem(STORAGE_KEY) !== null || s.getItem(OLD_STORAGE_KEY) !== null)) return { storage: s, persistent: false };
     } catch {
       /* blocked: fall back to memory */
     }
@@ -167,7 +167,18 @@ function load() {
   const data = store.read();
   state.items = data.items;
   state.meta = data.meta;
-  if (data.unreadable) {
+  // A list from when the app was called Renewly.
+  const old = store.bringOver(state);
+  if (old) {
+    state.items = old.state.items;
+    state.meta = old.state.meta;
+    if (old.added) {
+      const what = old.added === 1 ? '1 item' : `${old.added} items`;
+      if (old.saved) capsule.show(`${what} brought over from Renewly`, { tone: 'ok', duration: 7000 });
+      else capsule.show(`${what} from Renewly shown, but there was no room to save. Free some browser storage and reload.`, { tone: 'warn', duration: 9000 });
+    }
+  }
+  if (data.unreadable || old?.unreadable) {
     capsule.show('Some saved data could not be read. A copy is kept: see the message at the top.', { tone: 'warn', duration: 8000 });
   }
   showRecovery();
@@ -1336,6 +1347,7 @@ $('#export-btn').addEventListener('click', async () => {
   let vault = null;
   if (state.meta.vault) {
     try {
+      await filesMoved;
       vault = { ...state.meta.vault, files: await allFiles() };
     } catch {
       vault = { ...state.meta.vault, files: [] };
@@ -2028,10 +2040,20 @@ function closePreview() {
   previewUrl = null;
 }
 
+/** Files from when the app was called Renewly. Only those that open with this vault's passphrase can move in. */
+let filesMoved = Promise.resolve();
+function moveOldFiles() {
+  if (!state.meta.vault || state.meta.otherVault) return;
+  filesMoved = bringOverFiles().catch(() => {}); // tried again at the next start
+}
+
 async function decryptedBlob(doc) {
+  await filesMoved;
   const record = await getFile(doc.id);
   if (!record) {
-    docsError('This file is not in this browser. Restore a backup that has it.');
+    docsError(state.meta.otherVault
+      ? 'This file is not in this vault. It may still be locked with your Renewly passphrase, which is different from this one.'
+      : 'This file is not in this browser. Restore a backup that has it.');
     return null;
   }
   const bytes = await decryptBytes(vault.key, record);
@@ -2296,6 +2318,7 @@ function init() {
   });
 
   load();
+  moveOldFiles();
   if (state.meta.moneyPer === 'year') {
     moneyUi.per = 'year';
     moneySeg.select('year');
